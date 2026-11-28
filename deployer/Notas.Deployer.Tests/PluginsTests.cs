@@ -111,6 +111,26 @@ public class PluginsTests
     }
 
     [Fact]
+    public void Plugin_sobe_com_gc_de_estacao_salvo_se_o_env_dele_escolher()
+    {
+        var m = M("cerebro");
+        var e = new EntradaLock("cerebro", "ghcr.io/x/hub-cerebro", "abc1234", true);
+        var pasta = Path.Combine(Path.GetTempPath(), "gc-" + Guid.NewGuid().ToString("N"));
+        var cfg = new ConfiguracaoPlugins { Pasta = pasta, BancoNoHost = "/opt/h/data/db" };
+        var s = new SincronizadorDePlugins(cfg, (_, _) => Task.FromResult(new Resultado(0, "", "")), new HttpClient(), NullLogger.Instance);
+
+        Assert.Contains("DOTNET_gcServer=0", s.ArgumentosRun(e, m, "s"));
+
+        Directory.CreateDirectory(cfg.PastaEnv);
+        File.WriteAllText(cfg.ArquivoEnv("cerebro"), "Hub__McpToken=x\n");
+        Assert.Contains("DOTNET_gcServer=0", s.ArgumentosRun(e, m, "s"));
+
+        File.WriteAllText(cfg.ArquivoEnv("cerebro"), "Hub__McpToken=x\n DOTNET_gcServer=1\n");
+        Assert.DoesNotContain("DOTNET_gcServer=0", s.ArgumentosRun(e, m, "s"));
+        Directory.Delete(pasta, true);
+    }
+
+    [Fact]
     public void Env_do_plugin_entra_com_env_file_so_quando_existe()
     {
         var m = M("cerebro");

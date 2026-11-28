@@ -156,6 +156,24 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
    serviços externos. Ficaram de fora o login pelo navegador, o `pg_restore` dos sites e o Caddy: ensaiar
    no próximo. Próximo ensaio: até 2027-05.
 
+8. Limpeza diária do disco (`scripts/limpeza.sh`). Em 2026-11-28 o disco estava em 83%: 24 GB de cache de
+   build do Docker, 2,5 GB de journal e 1,1 GB de logs de contêiner, sem rotação. A rotina apaga o cache de
+   build com mais de 24 h, as camadas soltas, as versões de plug-in que não estão no ar nem são a anterior do
+   `estado.json` (o deployer volta para a anterior sem baixar), corta os logs de contêiner acima de 100 MB
+   (as últimas 5000 linhas ficam em `/var/log/notas-limpeza/`, por 30 dias) e limita o journal a 300 MB.
+   Não toca em contêiner, volume, `data/` nem `backups/`, nem nas imagens de outros projetos da VPS.
+   ```bash
+   crontab -e
+   # adicionar, depois do backup das 4h:
+   30 4 * * * /opt/notas-vps/scripts/limpeza.sh >> /var/log/notas-limpeza.log 2>&1
+   cp /opt/notas-vps/scripts/logrotate-notas-limpeza /etc/logrotate.d/notas-limpeza
+   # journal com teto fixo (a rotina também limpa, mas assim ele nem passa disso):
+   mkdir -p /etc/systemd/journald.conf.d
+   printf '[Journal]\nSystemMaxUse=300M\n' > /etc/systemd/journald.conf.d/notas.conf
+   systemctl restart systemd-journald
+   ```
+   Para conferir: `tail -20 /var/log/notas-limpeza.log` e `docker system df`.
+
 ## Atualizações seguintes
 
 ```powershell

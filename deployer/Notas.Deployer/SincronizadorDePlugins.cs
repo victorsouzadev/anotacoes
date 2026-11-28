@@ -228,7 +228,12 @@ public class SincronizadorDePlugins(ConfiguracaoPlugins cfg, Func<List<string>, 
             "-e", "HUB_SEGREDO_SERVICO=" + segredoServico,
         };
         // No docker run o -e vence o --env-file: o arquivo do plug-in não consegue trocar as HUB_* do núcleo.
-        if (File.Exists(cfg.ArquivoEnv(e.Id))) a.AddRange(["--env-file", cfg.ArquivoEnv(e.Id)]);
+        var env = cfg.ArquivoEnv(e.Id);
+        if (File.Exists(env)) a.AddRange(["--env-file", env]);
+        // GC de estação: com 2 CPUs o de servidor mantém um heap por núcleo, e dez plug-ins numa VPS de 1.9 GiB
+        // viviam no swap (2026-11-28). Um plug-in que precise do de servidor põe DOTNET_gcServer no próprio .env.
+        if (!File.Exists(env) || !File.ReadLines(env).Any(l => l.TrimStart().StartsWith("DOTNET_gcServer=", StringComparison.Ordinal)))
+            a.AddRange(["-e", "DOTNET_gcServer=0"]);
         if (cfg.DadosNoHost is { Length: > 0 } dados)
             foreach (var d in m.Dados ?? [])
                 a.AddRange(["-v", $"{dados.TrimEnd('/')}/{e.Id}/{d["/data/".Length..]}:{d}"]);
