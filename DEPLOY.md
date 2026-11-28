@@ -216,7 +216,7 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
     - se o hub responde;
     - se algum contêiner está unhealthy, reiniciando ou parado com política de reinício;
     - se o disco passou de 85%;
-    - se a memória livre caiu abaixo de 150 MB ou o swap está cheio;
+    - se a memória livre caiu abaixo de 150 MB, ou se o swap está cheio com menos de 300 MB livres;
     - se o último backup local tem menos de 36 h e se a cópia externa falhou.
 
     Avisa no WhatsApp do dono uma vez quando o problema começa e uma quando termina, com um lembrete a cada 24 h e no

@@ -103,7 +103,7 @@ minutos, nada é gravado.
 
 **Avisos (US1)**
 
-- **FR-001**: A vigia MUST conferir, a cada 5 minutos: o hub responde; nenhuma ferramenta está parada, "unhealthy" ou reiniciando; disco abaixo de 85%; memória livre acima do mínimo e swap não cheio; último backup local com menos de 36 horas e sem erro; última cópia externa sem erro.
+- **FR-001**: A vigia MUST conferir, a cada 5 minutos: o hub responde; nenhuma ferramenta está parada, "unhealthy" ou reiniciando; disco abaixo de 85%; memória livre acima do mínimo e swap não cheio com a memória apertada (swap cheio de páginas paradas, com memória sobrando, não é falha); último backup local com menos de 36 horas e sem erro; última cópia externa sem erro.
 - **FR-002**: Um problema MUST virar incidente só depois de aparecer em duas conferências seguidas, e MUST se encerrar só depois de sumir em duas conferências seguidas.
 - **FR-003**: Cada incidente MUST gerar exatamente um aviso ao começar e um ao terminar, mais um lembrete a cada 24 horas enquanto durar.
 - **FR-004**: Problemas que começam juntos MUST sair numa só mensagem.
