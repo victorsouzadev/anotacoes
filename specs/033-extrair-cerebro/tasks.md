@@ -28,5 +28,5 @@
 
 ## Phase 6: Polish
 
-- [ ] T012 Depois de 7 dias no ar: remover `cerebro/`, `features/cerebro/` e o job do Cérebro da CI do núcleo
+- [ ] T012 Depois de 7 dias no ar: remover `cerebro/`, `features/cerebro/` e o job do Cérebro da CI do núcleo — 2026-11-28: `cerebro/` e os jobs da CI e do deploy saíram; falta `features/cerebro/` (o card do hub ainda usa o `CerebroService`)
 - [x] T013 [P] Atualizar specs 011, 026–028 (onde o código mora agora), README e `DEPLOY.md` (com a receita da troca); o deployer passou a montar `dados` do `plugin.json` em `data/plugins/dados/<id>/<nome>`

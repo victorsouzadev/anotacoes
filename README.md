@@ -57,7 +57,7 @@ inicial, sem exigir outro login nem outro deploy.
   molde em papel e reconhecimento de embalagem pronta por IA.
 - **Segundo Cérebro** — o vault do Obsidian na VPS: captura por API (celular, WhatsApp,
   navegador), Inbox classificada pelo Claude com aprovação na tela ou no frontmatter, busca
-  e MCP para agentes. Sync com o Obsidian por WebDAV. Ver [cerebro/README.md](cerebro/README.md).
+  e MCP para agentes. Sync com o Obsidian por WebDAV. Ver o plug-in [hub-cerebro](https://github.com/victorsouzadev/hub-cerebro).
 - **Simulador de Bolo 3D** — monta um bolo em CSS 3D: camadas, sabores, cobertura,
   granulado, cerejas, velas e fotos ("toppers") posicionadas em cm.
 
@@ -638,7 +638,6 @@ desenhar. Uma linha sem esse prefixo é texto comum, exatamente como antes.
 ```
 notas-vps/
 ├── ops/                              # MCP de operação da VPS (shell de root, containers, arquivos), ver ops/README.md
-├── cerebro/                          # cópia antiga do Segundo Cérebro: o plug-in mora em hub-cerebro (spec 033); sai na T012
 ├── backend/Notas.Api/
 │   ├── Program.cs                    # só sobe o NotasApp
 │   ├── NotasApp.cs                   # a aplicação inteira (JWT, forwarded headers, cada ferramenta do núcleo)
