@@ -236,8 +236,14 @@ def texto_de_lembrete(incs: list[dict]) -> str:
     return "⏰ Ainda aberto:\n" + "\n".join(linhas)
 
 
-def parametro_do_modelo(texto: str) -> str:
-    """Uma linha só (a Meta recusa quebra de linha e 4+ espaços em parâmetro), até 900 caracteres."""
+def parametro_do_modelo(aviso: dict) -> str:
+    """Hora local em que o aviso nasceu: "Alerta do seu servidor: um problema foi detectado em {{1}}. Responda detalhes
+    para ver o que aconteceu." A Meta classifica como Marketing um modelo cuja variável é texto livre."""
+    return hora_local(aviso.get("criadoEm"))
+
+
+def em_uma_linha(texto: str) -> str:
+    """Uma linha só, para o resumo acumulado, até 900 caracteres."""
     t = texto.replace("Responda *detalhes* para ver mais.", "")
     t = re.sub(r"\s*\n\s*•\s*", "; ", t)
     t = re.sub(r"\s+", " ", t).strip(" ;")
@@ -261,7 +267,7 @@ def aplicar_teto(estado: dict, agora: datetime, teto: int) -> list[dict]:
     for a in pendentes:
         if agora - (ler_iso(a["criadoEm"]) or agora) > UM_DIA:
             a["situacao"] = "falhou"
-            estado["resumoAcumulado"].append(parametro_do_modelo(a["texto"]))
+            estado["resumoAcumulado"].append(em_uma_linha(a["texto"]))
     if estado["resumoAcumulado"] and vagas > 0:
         itens = estado["resumoAcumulado"]
         estado["resumoAcumulado"] = []
@@ -276,7 +282,7 @@ def aplicar_teto(estado: dict, agora: datetime, teto: int) -> list[dict]:
             vagas -= 1
         else:
             a["situacao"] = "resumido"
-            estado["resumoAcumulado"].append(parametro_do_modelo(a["texto"]))
+            estado["resumoAcumulado"].append(em_uma_linha(a["texto"]))
     return saem
 
 
@@ -287,7 +293,7 @@ def corpo_da_mensagem(aviso: dict, forma: str, cfg: dict) -> dict:
     return {"messaging_product": "whatsapp", "to": cfg["destino"], "type": "template",
             "template": {"name": cfg["modelo"], "language": {"code": "pt_BR"},
                          "components": [{"type": "body",
-                                         "parameters": [{"type": "text", "text": parametro_do_modelo(aviso["texto"])}]}]}}
+                                         "parameters": [{"type": "text", "text": parametro_do_modelo(aviso)}]}]}}
 
 
 def erro_da_resposta(corpo: bytes) -> str:

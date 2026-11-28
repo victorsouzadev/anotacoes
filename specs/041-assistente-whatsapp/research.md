@@ -46,10 +46,13 @@
   - O token vai só no cabeçalho do `urllib`, sem processo filho, então não aparece no `ps`.
   - **Janela aberta**: se `whatsapp-janela.json` diz que a última mensagem do dono foi há menos de 23 h 50 min, sai como
     `type: text`, com o texto completo.
-  - **Sem janela**: sai pelo modelo `WHATSAPP_MODELO` (`aviso_servidor`, `pt_BR`), com um parâmetro de corpo (o resumo,
-    até 900 caracteres, sem quebra de linha, que a Meta recusa em parâmetro).
-  - O texto proposto para o modelo é: "Aviso do servidor do hub: {{1}}. Responda detalhes para ver mais." O dono envia o
-    modelo à Meta como Utilidade.
+  - **Sem janela**: sai pelo modelo `WHATSAPP_MODELO` (`aviso_servidor`, `pt_BR`), com um parâmetro de corpo: a hora
+    local do aviso (`28/11 14:05`).
+  - O texto do modelo é: "Alerta do seu servidor: um problema foi detectado em {{1}}. Responda detalhes para ver o que
+    aconteceu." Foi enviado à Meta como Utilidade em 2026-11-28. A primeira proposta tinha o resumo do aviso na variável
+    ("Aviso do servidor do hub: {{1}}. ..."), e a Meta avisou que rejeitaria como Utilidade e recomendou Marketing; com
+    texto livre na variável, o conteúdo pode ser qualquer coisa. Responder "detalhes" abre a janela de 24 h, e o resto
+    sai como texto livre.
   - Os erros `132000` a `132015` (modelo ausente, não aprovado ou com parâmetro errado) e `190` (token inválido) ficam
     em `conta.ultimoErro` do `vigia.json`, sem o corpo da resposta. A tela do plug-in mostra esse erro (FR-020).
 - **Rationale**: FR-007 e SC-007. O token só tem `whatsapp_business_messaging`, então não dá para consultar o estado do
