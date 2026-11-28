@@ -15,8 +15,8 @@
 
 ## Entrega 1: vigia
 
-- **Testes locais**: `sh scripts/tests/vigia.test.sh` passa. É o mesmo job `scripts` da CI.
-- **Conferência sem envio**: na VPS, `VIGIA_SEM_ENVIO=1 /opt/notas-vps/scripts/vigia.sh` grava o `data/db/vigia.json`
+- **Testes locais**: `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` passa. É o mesmo job `scripts` da CI.
+- **Conferência sem envio**: na VPS, `VIGIA_SEM_ENVIO=1 /opt/notas-vps/scripts/vigia.py` grava o `data/db/vigia.json`
   com a `fotografia` e nenhum aviso.
 - **Cron**: depois da linha do cron, `tail /var/log/notas-vigia.log` mostra uma linha de conferência a cada 5 minutos.
 - **SC-001 e SC-002**: parar um contêiner de teste com política de reinício, por exemplo com

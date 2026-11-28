@@ -1,0 +1,241 @@
+"""Testes da vigia (scripts/vigia.py, spec 041). Sem Docker nem rede:
+  python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+import importlib.util
+import json
+import os
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+
+_spec = importlib.util.spec_from_file_location("vigia", os.path.join(os.path.dirname(__file__), "..", "vigia.py"))
+vigia = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(vigia)
+
+T0 = datetime(2026, 11, 28, 17, 0, tzinfo=timezone.utc)  # 14:00 em Brasília
+CINCO = timedelta(minutes=5)
+CFG = {"token": "EAATOKENFALSO1234567890abcdef", "numero_id": "123", "destino": "5594991035571",
+       "modelo": "aviso_servidor", "versao": "v23.0"}
+
+
+def conferencias(estado, sequencia, inicio=T0):
+    """Aplica uma lista de conferências ({chave: detalhe}) de 5 em 5 min; devolve os avisos novos de cada uma."""
+    return [vigia.avancar_estado(estado, vistos, inicio + n * CINCO) for n, vistos in enumerate(sequencia)]
+
+
+class EnvioFalso:
+    def __init__(self, respostas=None):
+        self.respostas = list(respostas or [])
+        self.corpos = []
+
+    def __call__(self, corpo, cfg):
+        self.corpos.append(corpo)
+        return self.respostas.pop(0) if self.respostas else (True, f"wamid.{len(self.corpos)}", None)
+
+
+class Problemas(unittest.TestCase):
+    def test_conteineres(self):
+        inspecao = [
+            {"Name": "/ok", "State": {"Status": "running", "Health": {"Status": "healthy"}}},
+            {"Name": "/doente", "State": {"Status": "running", "Health": {"Status": "unhealthy"}}},
+            {"Name": "/loop", "State": {"Status": "restarting"}},
+            {"Name": "/parado", "State": {"Status": "exited", "ExitCode": 1},
+             "HostConfig": {"RestartPolicy": {"Name": "unless-stopped"}}},
+            {"Name": "/tarefa-unica", "State": {"Status": "exited", "ExitCode": 0},
+             "HostConfig": {"RestartPolicy": {"Name": "no"}}},
+            {"Name": "/ignorado", "State": {"Status": "restarting"}},
+        ]
+        vistos = vigia.problemas_de_conteineres(inspecao, {"ignorado"})
+        self.assertEqual(sorted(vistos), ["conteiner:doente", "conteiner:loop", "conteiner:parado"])
+        self.assertIn("unhealthy", vistos["conteiner:doente"])
+
+    def test_disco_e_memoria(self):
+        self.assertEqual(vigia.problema_disco(85, 85), {})
+        self.assertIn("91%", vigia.problema_disco(91.2, 85)["disco"])
+        meminfo = "MemTotal: 1990000 kB\nMemAvailable: 102400 kB\nSwapTotal: 2097152 kB\nSwapFree: 104857 kB\n"
+        detalhe = vigia.problema_memoria(meminfo, 150, 10)["memoria"]
+        self.assertIn("100 MB", detalhe)
+        self.assertIn("swap", detalhe)
+        self.assertEqual(vigia.problema_memoria("MemAvailable: 512000 kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n", 150, 10), {})
+
+    def test_backup(self):
+        self.assertIn("backup", vigia.problema_backup(None, T0, 36))
+        self.assertEqual(vigia.problema_backup({"concluidoEm": vigia.iso(T0 - timedelta(hours=20))}, T0, 36), {})
+        self.assertIn("40 h", vigia.problema_backup({"concluidoEm": vigia.iso(T0 - timedelta(hours=40))}, T0, 36)["backup"])
+
+    def test_backup_externo(self):
+        ok = {"copia": {"concluidoEm": "2026-11-27T04:10:00Z", "falhaEm": "2026-11-26T04:10:00Z"}}
+        self.assertEqual(vigia.problema_backup_externo(ok), {})
+        falha = {"copia": {"concluidoEm": "2026-11-25T04:10:00Z", "falhaEm": "2026-11-26T04:10:00Z",
+                           "erro": "Bearer abc.def.ghi recusado"}}
+        detalhe = vigia.problema_backup_externo(falha)["backup-externo:copia"]
+        self.assertIn("26/11 01:10", detalhe)
+        self.assertNotIn("abc.def", detalhe)
+
+
+class Estados(unittest.TestCase):
+    def test_oscilacao_nao_avisa(self):
+        e = vigia.estado_vazio()
+        avisos = conferencias(e, [{"hub": "hub fora do ar"}, {}, {}])
+        self.assertEqual([len(a) for a in avisos], [0, 0, 0])
+        self.assertEqual(e["incidentes"], {})
+
+    def test_comeco_e_fim_sem_repetir(self):
+        e = vigia.estado_vazio()
+        fora = {"hub": "hub fora do ar"}
+        avisos = conferencias(e, [fora, fora, fora, fora, {}, {}, {}])
+        self.assertEqual([[x["tipo"] for x in a] for a in avisos], [[], ["comeco"], [], [], [], ["fim"], []])
+        self.assertIn("desde 28/11 14:00", avisos[1][0]["texto"])
+        self.assertIn("resolvido às 28/11 14:20 (20 min)", avisos[5][0]["texto"])
+        self.assertEqual(e["incidentes"]["hub"]["estado"], "fechado")
+
+    def test_volta_rapida_nao_fecha(self):
+        e = vigia.estado_vazio()
+        fora = {"hub": "hub fora do ar"}
+        avisos = conferencias(e, [fora, fora, {}, fora, fora])
+        self.assertEqual(sum(len(a) for a in avisos), 1)
+        self.assertEqual(e["incidentes"]["hub"]["estado"], "aberto")
+
+    def test_lembrete_a_cada_24h(self):
+        e = vigia.estado_vazio()
+        doente = {"conteiner:web": "web unhealthy"}
+        conferencias(e, [doente, doente])
+        self.assertEqual(vigia.avancar_estado(e, doente, T0 + timedelta(hours=23)), [])
+        lembrete = vigia.avancar_estado(e, doente, T0 + timedelta(hours=24, minutes=5))
+        self.assertEqual([a["tipo"] for a in lembrete], ["lembrete"])
+        self.assertEqual(vigia.avancar_estado(e, doente, T0 + timedelta(hours=25)), [])
+
+    def test_varios_numa_mensagem(self):
+        e = vigia.estado_vazio()
+        dois = {"hub": "hub fora do ar", "disco": "disco em 91%"}
+        avisos = conferencias(e, [dois, dois])
+        self.assertEqual(len(avisos[1]), 1)
+        self.assertEqual(sorted(avisos[1][0]["chaves"]), ["disco", "hub"])
+        self.assertIn("2 problemas", avisos[1][0]["texto"])
+
+    def test_fechado_some_depois_de_30_dias(self):
+        e = vigia.estado_vazio()
+        fora = {"hub": "x"}
+        conferencias(e, [fora, fora, {}, {}])
+        vigia.avancar_estado(e, {}, T0 + timedelta(days=31))
+        self.assertEqual(e["incidentes"], {})
+
+
+class Envio(unittest.TestCase):
+    def test_forma_de_envio(self):
+        self.assertEqual(vigia.forma_de_envio(None, T0), "modelo")
+        self.assertEqual(vigia.forma_de_envio({"ultimaDoDono": vigia.iso(T0 - timedelta(hours=2))}, T0), "texto")
+        self.assertEqual(vigia.forma_de_envio({"ultimaDoDono": vigia.iso(T0 - timedelta(hours=23, minutes=55))}, T0), "modelo")
+
+    def test_parametro_do_modelo_em_uma_linha(self):
+        p = vigia.parametro_do_modelo("⚠️ Servidor do hub: 2 problemas desde 28/11 14:00.\n• hub fora\n• disco 91%\n"
+                                      "Responda *detalhes* para ver mais.")
+        self.assertNotIn("\n", p)
+        self.assertEqual(p, "⚠️ Servidor do hub: 2 problemas desde 28/11 14:00.; hub fora; disco 91%")
+        self.assertLessEqual(len(vigia.parametro_do_modelo("a" * 2000)), 900)
+
+    def _abrir(self, e):
+        fora = {"hub": "hub fora do ar"}
+        conferencias(e, [fora, fora])
+
+    def test_envia_texto_na_janela_e_modelo_fora(self):
+        e = vigia.estado_vazio()
+        self._abrir(e)
+        envio = EnvioFalso()
+        agora = T0 + CINCO
+        saem = vigia.aplicar_teto(e, agora, 20)
+        vigia.enviar_avisos(e, saem, CFG, {"ultimaDoDono": vigia.iso(agora - timedelta(hours=1))}, agora, envio)
+        self.assertEqual(envio.corpos[0]["type"], "text")
+        self.assertEqual(e["avisos"][0]["situacao"], "enviado")
+        self.assertEqual(e["avisos"][0]["metaId"], "wamid.1")
+        vigia.avancar_estado(e, {}, agora + CINCO)
+        vigia.avancar_estado(e, {}, agora + 2 * CINCO)
+        saem = vigia.aplicar_teto(e, agora + 2 * CINCO, 20)
+        vigia.enviar_avisos(e, saem, CFG, None, agora + 2 * CINCO, envio)
+        self.assertEqual(envio.corpos[1]["type"], "template")
+        self.assertEqual(envio.corpos[1]["template"]["name"], "aviso_servidor")
+
+    def test_janela_fechada_cai_para_o_modelo(self):
+        e = vigia.estado_vazio()
+        self._abrir(e)
+        envio = EnvioFalso([(False, None, "131047")])
+        saem = vigia.aplicar_teto(e, T0 + CINCO, 20)
+        vigia.enviar_avisos(e, saem, CFG, {"ultimaDoDono": vigia.iso(T0)}, T0 + CINCO, envio)
+        self.assertEqual([c["type"] for c in envio.corpos], ["text", "template"])
+        self.assertEqual(e["avisos"][0]["forma"], "modelo")
+
+    def test_falha_fica_pendente_e_sai_depois_sem_duplicar(self):
+        e = vigia.estado_vazio()
+        self._abrir(e)
+        envio = EnvioFalso([(False, None, "132001")])
+        vigia.enviar_avisos(e, vigia.aplicar_teto(e, T0 + CINCO, 20), CFG, None, T0 + CINCO, envio)
+        self.assertEqual(e["avisos"][0]["situacao"], "pendente")
+        self.assertIn("modelo", e["conta"]["ultimoErro"]["resumo"])
+        vigia.avancar_estado(e, {"hub": "hub fora do ar"}, T0 + 2 * CINCO)
+        vigia.enviar_avisos(e, vigia.aplicar_teto(e, T0 + 2 * CINCO, 20), CFG, None, T0 + 2 * CINCO, envio)
+        self.assertEqual(len(e["avisos"]), 1)
+        self.assertEqual(e["avisos"][0]["situacao"], "enviado")
+        self.assertEqual(e["avisos"][0]["tentativas"], 1)
+
+    def test_sem_configuracao(self):
+        e = vigia.estado_vazio()
+        self._abrir(e)
+        log = vigia.enviar_avisos(e, vigia.aplicar_teto(e, T0 + CINCO, 20), None, None, T0 + CINCO, EnvioFalso())
+        self.assertEqual(e["avisos"][0]["situacao"], "pendente")
+        self.assertEqual(e["conta"]["ultimoErro"]["codigo"], "config")
+        self.assertIn("não configurado", log[0])
+
+    def test_teto_de_20_vira_resumo(self):
+        e = vigia.estado_vazio()
+        e["envios24h"] = [vigia.iso(T0 - timedelta(hours=1))] * 20
+        self._abrir(e)
+        saem = vigia.aplicar_teto(e, T0 + CINCO, 20)
+        self.assertEqual(saem, [])
+        self.assertEqual(e["avisos"][0]["situacao"], "resumido")
+        self.assertEqual(len(e["resumoAcumulado"]), 1)
+        # 23 h depois as 20 vagas voltam: sai um resumo só
+        saem = vigia.aplicar_teto(e, T0 + timedelta(hours=23, minutes=5), 20)
+        self.assertEqual([a["tipo"] for a in saem], ["resumo"])
+        self.assertEqual(e["resumoAcumulado"], [])
+
+    def test_pendente_velho_vai_para_o_resumo(self):
+        e = vigia.estado_vazio()
+        self._abrir(e)
+        saem = vigia.aplicar_teto(e, T0 + timedelta(hours=25), 20)
+        self.assertEqual(e["avisos"][0]["situacao"], "falhou")
+        self.assertEqual([a["tipo"] for a in saem], ["resumo"])
+
+
+class Segredos(unittest.TestCase):
+    def test_token_nao_aparece_em_nada_gravado(self):
+        e = vigia.estado_vazio()
+        conferencias(e, [{"hub": "x"}, {"hub": "x"}])
+        envio = EnvioFalso([(False, None, "190")])
+        log = vigia.enviar_avisos(e, vigia.aplicar_teto(e, T0 + CINCO, 20), CFG, None, T0 + CINCO, envio)
+        texto = json.dumps(e) + " ".join(log)
+        self.assertNotIn(CFG["token"], texto)
+        self.assertIn("token da Meta", e["conta"]["ultimoErro"]["resumo"])
+        self.assertEqual(vigia.limpar_segredos("chave EAAabcdefghijklmnopqrstuvwxyz0123 e Bearer xyz"),
+                         "chave [oculto] e [oculto]")
+
+    def test_ler_env_nao_executa(self):
+        with tempfile.TemporaryDirectory() as d:
+            caminho = os.path.join(d, "whatsapp.env")
+            with open(caminho, "w", encoding="utf-8") as f:
+                f.write("# comentário\nWHATSAPP_TOKEN=abc\nWHATSAPP_DESTINO=+55 (94) 99103-5571\n"
+                        "WHATSAPP_NUMERO_ID=$(rm -rf /)\n")
+            env = vigia.ler_env(caminho)
+            self.assertEqual(env["WHATSAPP_NUMERO_ID"], "$(rm -rf /)")
+            self.assertEqual(vigia.config_whatsapp(env)["destino"], "5594991035571")
+            self.assertIsNone(vigia.config_whatsapp({"WHATSAPP_TOKEN": "abc"}))
+
+    def test_gravar_json_atomico(self):
+        with tempfile.TemporaryDirectory() as d:
+            caminho = os.path.join(d, "vigia.json")
+            vigia.gravar_json(caminho, {"a": "ç"})
+            self.assertEqual(vigia.ler_json(caminho), {"a": "ç"})
+            self.assertEqual(os.listdir(d), ["vigia.json"])
+
+
+if __name__ == "__main__":
+    unittest.main()

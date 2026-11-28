@@ -11,10 +11,10 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Configuração dos novos segredos:
+- [X] T001 [P] Configuração dos novos segredos:
   - em `.env.example`: `HUB_WHATSAPP_DONO` e um comentário apontando para `data/plugins/env/whatsapp.env`;
   - em `DEPLOY.md`: a lista das variáveis do `whatsapp.env` (research.md R5), sem nenhum valor.
-- [ ] T002 [P] Incluir `/var/log/notas-vigia.log` em `scripts/logrotate-notas-limpeza`.
+- [X] T002 [P] Incluir `/var/log/notas-vigia.log` (e o `notas-tetos.log`, que faltava) em `scripts/logrotate-notas-limpeza`.
 
 ## Phase 2: Foundational
 
@@ -30,9 +30,8 @@
 
 **Independent Test**: os cenários da entrega 1 do quickstart.
 
-- [ ] T004 [US1] Testes em `scripts/tests/vigia.test.sh`, com `docker`, `curl`, `df` e `/proc/meminfo` falsos e um
-  relógio injetado. Casos:
-  - problemas vistos (`problemas_vistos`);
+- [X] T004 [US1] Testes em `scripts/tests/test_vigia.py` (`unittest`), com envio falso e relógio fixo. Casos:
+  - problemas vistos (contêineres, disco, memória, backup, cópia externa);
   - oscilação, sem aviso;
   - começo e fim, com a duração;
   - nenhuma repetição;
@@ -44,12 +43,10 @@
   - sem configuração;
   - o token nunca aparece no log.
   - Referência: os campos `Incidente.estado`, `Aviso.situacao` e `Aviso.tipo` do data-model.md.
-- [ ] T005 [US1] Implementar `scripts/vigia.sh` pelo contracts/vigia.md: as funções puras, `principal`, `flock`, a gravação
-  atômica de `data/db/vigia.json` e o envio pelo `curl -H @-`. Também `VIGIA_SEM_ENVIO=1` (o quickstart usa) e
-  `NOTAS_VIGIA_SO_FUNCOES=1`.
-- [ ] T006 [US1] Incluir `scripts/tests/vigia.test.sh` no job `scripts` de `.github/workflows/ci.yml`, se ele não roda todos
-  os `*.test.sh`.
-- [ ] T007 [US1] Na seção "Rotinas" do `DEPLOY.md`: a linha do cron da vigia, o teste com `VIGIA_SEM_ENVIO=1` e o modelo
+- [X] T005 [US1] Implementar `scripts/vigia.py` pelo contracts/vigia.md: as funções puras, `principal`, `fcntl.flock`, a
+  gravação atômica de `data/db/vigia.json` e o envio pelo `urllib`. Também `VIGIA_SEM_ENVIO=1` (o quickstart usa).
+- [X] T006 [US1] Incluir `scripts/tests/test_vigia.py` no job `scripts` de `.github/workflows/ci.yml`.
+- [X] T007 [US1] Na seção "Rotinas" do `DEPLOY.md`: a linha do cron da vigia, o teste com `VIGIA_SEM_ENVIO=1` e o modelo
   `aviso_servidor` (texto de research.md R4). No `README.md`, uma linha sobre a vigia na estrutura do projeto.
 - [ ] T008 [US1] Com o dono e com confirmação, na VPS:
   - criar `data/plugins/env/whatsapp.env`;

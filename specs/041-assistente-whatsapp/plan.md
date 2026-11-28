@@ -8,11 +8,11 @@
 
 São duas peças, que só se falam por dois arquivos JSON em `data/db/`:
 
-- **Vigia (US1)**: script POSIX `scripts/vigia.sh` no cron do host, a cada 5 minutos, como o `limpeza.sh` e o `tetos.sh`.
+- **Vigia (US1)**: script Python 3 (só a biblioteca padrão) `scripts/vigia.py` no cron do host, a cada 5 minutos, como o `limpeza.sh` e o `tetos.sh`.
   - Confere o hub pela URL pública, os contêineres pelo `docker inspect`, o disco, a memória, o swap e os arquivos de
     estado do backup.
   - Guarda incidentes e avisos em `data/db/vigia.json`.
-  - Manda o WhatsApp direto para a API da Meta com `curl`.
+  - Manda o WhatsApp direto para a API da Meta, pelo `urllib`.
   - Não depende do hub, do Postgres nem de contêiner nenhum, e não ocupa memória entre uma conferência e outra.
 - **Plug-in `whatsapp` (US2 e US3)**: repositório novo `hub-whatsapp`, criado do `hub-modelo`, em .NET 9 com o
   `Hub.Plugin.Sdk`.
@@ -32,7 +32,8 @@ São duas peças, que só se falam por dois arquivos JSON em `data/db/`:
 ## Technical Context
 
 **Language/Version**:
-- POSIX sh, com `curl`, `jq` e `flock`, na vigia. Já são usados pelo `limpeza.sh` e pelo backup.
+- Python 3.12 do sistema na vigia, só a biblioteca padrão (`urllib`, `json`, `fcntl`). Conferido na VPS em 2026-11-28.
+  Saiu de sh com `jq` porque a máquina de estados com horários fica legível e testável sem `jq` local.
 - C# .NET 9 no plug-in.
 - Angular 21 na tela `/whatsapp/`.
 - C# .NET 9 nas mudanças do núcleo e do SDK.
@@ -48,8 +49,7 @@ São duas peças, que só se falam por dois arquivos JSON em `data/db/`:
 - Vigia: `data/db/vigia.json` (incidentes, avisos, fotografia da última conferência) e `data/db/whatsapp-janela.json`.
 
 **Testing**:
-- `scripts/tests/vigia.test.sh`, com `docker`, `curl` e `df` falsos e um relógio injetado, no mesmo estilo de
-  `limpeza.test.sh`. Entra no job `scripts` da CI.
+- `scripts/tests/test_vigia.py` (`unittest`), com funções puras, envio falso e relógio fixo. Entra no job `scripts` da CI.
 - xUnit no plug-in, também com `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`: assinatura, deduplicação, comandos sem IA,
   validação da intenção, confirmação e limpeza dos 30 dias.
 - `Notas.Api.Tests` para a rota `/api/core/whatsapp/sessao`.
@@ -66,8 +66,8 @@ São duas peças, que só se falam por dois arquivos JSON em `data/db/`:
 
 **Constraints**:
 - O teto de memória do plug-in é o de sempre (`--memory 256m`), com meta de até 100 MB medidos.
-- A vigia não fica residente e cada conferência leva no máximo 30 s (timeouts de 10 s no `curl`).
-- Nada de segredo em argumento de processo: o token vai ao `curl` pela entrada padrão (`-H @-`).
+- A vigia não fica residente e cada conferência leva no máximo 30 s (10 s de limite por chamada HTTP).
+- Nada de segredo em argumento de processo: a vigia manda pelo `urllib`, com o token só no cabeçalho.
 - O token da Meta só pode mandar mensagens (`whatsapp_business_messaging`). Por isso o estado do modelo é deduzido do
   erro de envio, sem consultar a Meta.
 
@@ -81,11 +81,11 @@ São duas peças, que só se falam por dois arquivos JSON em `data/db/`:
 | II. Dados do usuário são sagrados | Atende. O plug-in só fala em nome do dono fixado no núcleo; gravar exige "SIM", e apagar é recusado. O histórico de 30 dias é exigência da spec (FR-018). Os segredos ficam em `data/plugins/env/whatsapp.env` e nunca vão para log. |
 | III. Local-first | Não se aplica: é um canal online. |
 | IV. IA com fallback e custo explícito | Atende. Os comandos sem IA funcionam sempre (FR-013), a intenção da IA é conferida contra uma lista fechada antes de executar, e o custo da Meta está explícito (SC-007). |
-| V. Lógica pura com testes | Atende. As regras da vigia (dois sinais seguidos, lembrete, teto de 20, agrupamento) são funções sh testadas. No plug-in, assinatura, comandos, intenção e confirmação são classes puras, com testes. |
+| V. Lógica pura com testes | Atende. As regras da vigia (dois sinais seguidos, lembrete, teto de 20, agrupamento) são funções puras em Python, testadas. No plug-in, assinatura, comandos, intenção e confirmação são classes puras, com testes. |
 | VI. Grafite | Atende: a tela usa `@grafite/ui`. |
 | VII. pt-BR | Atende, inclusive nas mensagens do WhatsApp. |
 | VIII. Simplicidade | Ponto de atenção: a rota nova do núcleo emite tokens em nome do dono (ver Complexity Tracking). |
-| Restrições técnicas | Atende: .NET 9, Minimal APIs, schema próprio criado pelo `Esquema.Garantir`. A vigia segue o padrão dos scripts de host. |
+| Restrições técnicas | Atende: .NET 9, Minimal APIs, schema próprio criado pelo `Esquema.Garantir`. A vigia é um script de host, como o `deploy.py` e os de backup. |
 
 **Gate**: aprovado, com a justificativa do Complexity Tracking. Revi o gate depois do desenho e nada mudou.
 
@@ -97,7 +97,7 @@ São duas peças, que só se falam por dois arquivos JSON em `data/db/`:
 specs/041-assistente-whatsapp/
 ├── plan.md, research.md, data-model.md, quickstart.md
 └── contracts/
-    ├── vigia.md            # vigia.sh: conferências, vigia.json, whatsapp-janela.json, envio
+    ├── vigia.md            # vigia.py: conferências, vigia.json, whatsapp-janela.json, envio
     ├── webhook-meta.md     # GET e POST /whatsapp/webhook
     ├── nucleo-whatsapp.md  # POST /api/core/whatsapp/sessao
     └── conversa.md         # comandos, intenção da IA, ferramentas permitidas, confirmação, API da tela
@@ -107,8 +107,8 @@ specs/041-assistente-whatsapp/
 
 ```text
 # núcleo (este repositório)
-scripts/vigia.sh                                         # US1
-scripts/tests/vigia.test.sh
+scripts/vigia.py                                         # US1
+scripts/tests/test_vigia.py
 scripts/postgres-hub.sh                                  # papel e schema whatsapp
 backend/Notas.Api/Endpoints/WhatsappNucleoEndpoints.cs   # /api/core/whatsapp/sessao
 backend/Notas.Api.Tests/WhatsappNucleoTests.cs
@@ -144,7 +144,7 @@ ferramenta MCP tarefas_criar
 
 ## Entregas
 
-1. **Vigia** (US1, MVP): `vigia.sh`, os testes, o cron e o modelo `aviso_servidor` aprovado. Entrega sozinha, sem o
+1. **Vigia** (US1, MVP): `vigia.py`, os testes, o cron e o modelo `aviso_servidor` aprovado. Entrega sozinha, sem o
    plug-in.
 2. **Plug-in só leitura** (US2): rota de sessão no núcleo, SDK 1.8.0, `hub-whatsapp` com o webhook, os comandos, a IA, a
    tela e a linha no `plugins.lock`.

@@ -1,8 +1,8 @@
 # Research: 041 assistente no WhatsApp e avisos do servidor
 
 ## R1. Onde roda a vigia
-- **Decision**: script POSIX `scripts/vigia.sh` no cron do root, a cada 5 minutos, com `flock` contra sobreposição.
-  - Linha do cron: `*/5 * * * * [ -x /opt/notas-vps/scripts/vigia.sh ] && /opt/notas-vps/scripts/vigia.sh >> /var/log/notas-vigia.log 2>&1`.
+- **Decision**: script Python 3 (biblioteca padrão) `scripts/vigia.py` no cron do root, a cada 5 minutos, com `fcntl.flock` contra sobreposição.
+  - Linha do cron: `*/5 * * * * [ -x /opt/notas-vps/scripts/vigia.py ] && /opt/notas-vps/scripts/vigia.py >> /var/log/notas-vigia.log 2>&1`.
   - Entra no `logrotate-notas-limpeza`.
 - **Rationale**: FR-005 pede que a vigia avise com o hub, o Postgres ou o próprio Docker fora do ar. O cron já é o caminho
   da limpeza, dos tetos e do backup, e entre uma conferência e outra não ocupa memória (FR-021).
@@ -13,7 +13,7 @@
 
 ## R2. O que a vigia confere e com que limite
 - **Decision**: um problema por alvo, cada um com uma chave estável (por exemplo `conteiner:viihmimos-web-1`).
-  - **`hub`**: `curl -fsS -m 10 https://<HUB_DOMINIO>/api/health` falha. Passa pelo Caddy, então pega também o proxy.
+  - **`hub`**: `GET https://cerebro.vsitefy.com.br/api/health` (`VIGIA_HUB_URL`) falha ou demora mais de 10 s. Passa pelo Caddy, então pega também o proxy.
   - **`conteiner:<nome>`**: `State.Status` é `restarting`; ou `State.Health.Status` é `unhealthy`; ou `State.Status` é
     `exited` com `RestartPolicy.Name` diferente de `no`. Vale para qualquer contêiner, do hub ou de fora.
   - **`disco`**: `/` acima de 85% (`VIGIA_DISCO_MAX`).
@@ -35,13 +35,13 @@
   - Envio que falha fica em `pendentes` e é tentado na conferência seguinte, sem gerar outro (FR-006). Um pendente com
     mais de 24 h é juntado ao próximo.
   - Incidentes fechados ficam 30 dias no arquivo.
-- **Rationale**: FR-002, FR-003, FR-006, FR-008, SC-002 e SC-003. Em `jq`, cada transição é uma função pura, testável com
-  entradas fixas.
+- **Rationale**: FR-002, FR-003, FR-006, FR-008, SC-002 e SC-003. Cada transição é uma função pura, testável com entradas
+  fixas.
 
 ## R4. Envio pela Meta (texto livre ou modelo)
 - **Decision**: `POST https://graph.facebook.com/<WHATSAPP_GRAPH_VERSAO>/<WHATSAPP_NUMERO_ID>/messages`.
   - A versão padrão é `v23.0`, configurável.
-  - O token vai ao `curl` por `-H @-` (entrada padrão), para não aparecer no `ps`.
+  - O token vai só no cabeçalho do `urllib`, sem processo filho, então não aparece no `ps`.
   - **Janela aberta**: se `whatsapp-janela.json` diz que a última mensagem do dono foi há menos de 23 h 50 min, sai como
     `type: text`, com o texto completo.
   - **Sem janela**: sai pelo modelo `WHATSAPP_MODELO` (`aviso_servidor`, `pt_BR`), com um parâmetro de corpo (o resumo,
@@ -56,7 +56,7 @@
 
 ## R5. Onde ficam os segredos e a configuração
 - **Decision**: `data/plugins/env/whatsapp.env` é a fonte única, lida pelo plug-in (`--env-file` do deployer) e pela
-  vigia, que extrai só as linhas que usa, sem `source`.
+  vigia, que lê as linhas `NOME=valor` sem executar nada.
   - Variáveis: `WHATSAPP_TOKEN`, `WHATSAPP_NUMERO_ID`, `WHATSAPP_DESTINO`, `WHATSAPP_MODELO`, `WHATSAPP_GRAPH_VERSAO`,
     `WHATSAPP_SEGREDO_APP` (App Secret, para a assinatura) e `WHATSAPP_VERIFICACAO` (token de verificação do webhook,
     `openssl rand -hex 32`).

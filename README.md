@@ -678,8 +678,10 @@ notas-vps/
 │   ├── backup-conferir.sh            # conferência semanal da restauração (spec 036)
 │   ├── backup-comum.sh               # limpeza, trava, configuração e estado (backup-externo.json)
 │   ├── logrotate-notas-backup        # rotação de /var/log/notas-backup.log (instalada pelo deploy)
+│   ├── limpeza.sh / tetos.sh         # limpeza diária do disco e tetos de memória dos projetos de fora (cron)
+│   ├── vigia.py                      # vigia do servidor: avisos no WhatsApp quando algo quebra e quando volta (041)
 │   ├── carga-sqlite.sh               # 3 processos gravando no mesmo SQLite; conta "database is locked" (031)
-│   └── tests/backup.test.sh          # testes dos scripts (CI, job "scripts")
+│   └── tests/                        # testes dos scripts (CI, job "scripts"); test_vigia.py é o da vigia
 ├── docker-compose.yml / .local.yml / .vps.yml
 └── DEPLOY.md
 ```
