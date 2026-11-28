@@ -28,7 +28,7 @@
 - [X] T012 [US1] Criar `GET /` e `GET /{id}/versoes` em `backend/Notas.Api/Endpoints/PainelPluginsEndpoints.cs`: fontes em paralelo, e fonte fora do ar vira `nao-conferida`. Teste em `backend/Notas.Api.Tests/PainelListaTests.cs` (sem GitHub, sem deployer, 10 s).
 - [X] T013 [US1] Criar a tela `/plugins` em `frontend/src/app/features/plugins/` (lista, etapas, recursos, avisos de token; Grafite, claro e escuro, celular), a rota em `frontend/src/app/app.routes.ts` e o card do administrador em `frontend/src/app/features/hub/hub.page.ts`.
 - [X] T014 [US1] Conferir que o Caddy (`caddy/`) entrega `/plugins` ao frontend e que nenhum plug-in pode ocupar a rota (`Reservadas` do `RegrasDoManifesto`).
-- [ ] T015 [US1] [dono] Entrega 1: PR da US1, token de leitura e administradores no `.env`, cenários 1, 2 e 9 do `quickstart.md`.
+- [X] T015 [US1] [dono] Entrega 1: PR da US1, token de leitura e administradores no `.env`, cenários 1, 2 e 9 do `quickstart.md`.
 
 **Checkpoint**: painel de leitura no ar; nada grava.
 
@@ -103,3 +103,7 @@ Três entregas, cada uma com PR próprio e parada para o dono. A entrega 1 (MVP)
 - O teste de conexão usa Npgsql por TCP no deployer, sem pôr a senha em argumento de processo.
 - T014: o Caddy já entrega `/plugins` ao frontend pelo `handle` final; `/plugins` e `/api/painel` entraram nas rotas reservadas.
 - O SDK foi para 1.7.0: o merge publica a versão nova (`pacotes.yml`). Os plug-ins no ar não precisam mudar.
+- **2026-11-28, T015**: token fine-grained `hub-painel-leitura` (todos os repositórios; Actions, Contents e Metadata só
+  leitura; vence em 2027-11-27) e `HUB_ADMINISTRADORES` no `.env` da VPS, API recriada na mesma versão. Cenário 1: os 10
+  plug-ins "no ar" em 5,8 s (o GitHub respondeu 200 em 1,8 s). Cenário 9: sem token de disparo a lista funciona (os
+  botões chegam na entrega 2). Cenário 2 (outra conta, 403) ficou com os testes automáticos: não há outra conta para entrar.
