@@ -57,6 +57,11 @@ class Problemas(unittest.TestCase):
         self.assertIn("100 MB", detalhe)
         self.assertIn("swap", detalhe)
         self.assertEqual(vigia.problema_memoria("MemAvailable: 512000 kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n", 150, 10), {})
+        # Swap cheio de páginas paradas, com memória sobrando (a VPS em 2026-11-28): não é problema.
+        self.assertEqual(vigia.problema_memoria("MemAvailable: 497988 kB\nSwapTotal: 1048572 kB\nSwapFree: 0 kB\n", 150, 10), {})
+        # Swap cheio e memória apertada (menos de 2× o mínimo): é.
+        self.assertIn("swap 100% cheio",
+                      vigia.problema_memoria("MemAvailable: 250000 kB\nSwapTotal: 1048572 kB\nSwapFree: 0 kB\n", 150, 10)["memoria"])
 
     def test_backup(self):
         self.assertIn("backup", vigia.problema_backup(None, T0, 36))

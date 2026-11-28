@@ -111,11 +111,13 @@ def memoria_de(meminfo: str) -> tuple[int, int, int]:
 
 
 def problema_memoria(meminfo: str, minimo_mb: int, swap_min_livre_pct: float) -> dict[str, str]:
+    """Memória disponível abaixo do mínimo; swap cheio só conta com a memória também apertada (menos de 2× o mínimo).
+    Na VPS o swap vive cheio de páginas paradas com ~480 MB disponíveis e sem troca (2026-11-28): sozinho, não é falha."""
     livre, swap_total, swap_livre = memoria_de(meminfo)
     partes = []
     if livre < minimo_mb:
         partes.append(f"só {livre} MB de memória livre")
-    if swap_total > 0 and swap_livre * 100 / swap_total < swap_min_livre_pct:
+    if swap_total > 0 and swap_livre * 100 / swap_total < swap_min_livre_pct and livre < 2 * minimo_mb:
         partes.append(f"swap {100 - swap_livre * 100 // swap_total}% cheio")
     return {"memoria": " e ".join(partes)} if partes else {}
 

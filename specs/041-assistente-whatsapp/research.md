@@ -17,7 +17,9 @@
   - **`conteiner:<nome>`**: `State.Status` é `restarting`; ou `State.Health.Status` é `unhealthy`; ou `State.Status` é
     `exited` com `RestartPolicy.Name` diferente de `no`. Vale para qualquer contêiner, do hub ou de fora.
   - **`disco`**: `/` acima de 85% (`VIGIA_DISCO_MAX`).
-  - **`memoria`**: `MemAvailable` abaixo de 150 MB (`VIGIA_MEMORIA_MIN_MB`), ou swap com menos de 10% livre.
+  - **`memoria`**: `MemAvailable` abaixo de 150 MB (`VIGIA_MEMORIA_MIN_MB`), ou swap com menos de 10% livre e `MemAvailable`
+    abaixo de 300 MB (2× o mínimo). Na primeira conferência na VPS (2026-11-28) o swap estava 100% cheio de páginas paradas,
+    com 486 MB disponíveis e sem troca; sozinho, isso viraria um incidente permanente.
   - **`backup`**: `data/db/backup-status.json` com `concluidoEm` mais velho que 36 h, ou ausente.
   - **`backup-externo`**: `data/db/backup-externo.json` com uma `falha` mais nova que o último `concluidoEm`.
 - **Rationale**: atende FR-001 e os três casos reais da spec: o hub fora do ar no build, o `viihmimos-web` "unhealthy" e a
