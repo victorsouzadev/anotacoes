@@ -252,6 +252,18 @@ def em_uma_linha(texto: str) -> str:
 
 # ---------------------------------------------------------------- envio: teto e forma
 
+def sem_nono_digito(numero: str) -> str:
+    d = re.sub(r"\D", "", numero or "")
+    return d[:4] + d[5:] if len(d) == 13 and d.startswith("55") and d[4] == "9" else d
+
+
+def destino_do_aviso(cfg: dict, janela: dict | None) -> str:
+    """O número do dono como a Meta mandou na última mensagem dele (waId da janela). O celular do Brasil pode vir sem o
+    nono dígito, e o WHATSAPP_DESTINO com o 9 não recebe nada. Só vale se for o mesmo número do destino."""
+    wa = re.sub(r"\D", "", str((janela or {}).get("waId") or ""))
+    return wa if wa and sem_nono_digito(wa) == sem_nono_digito(cfg["destino"]) else cfg["destino"]
+
+
 def forma_de_envio(janela: dict | None, agora: datetime) -> str:
     ultima = ler_iso((janela or {}).get("ultimaDoDono"))
     return "texto" if ultima and agora < ultima + MARGEM_JANELA else "modelo"
@@ -332,6 +344,7 @@ def enviar_avisos(estado: dict, saem: list[dict], cfg: dict | None, janela: dict
     if cfg is None:
         estado["conta"]["ultimoErro"] = {"em": iso(agora), "codigo": "config", "resumo": resumo_do_erro("config")}
         return [f"{len(saem)} aviso(s) pendente(s): WhatsApp não configurado"]
+    cfg = {**cfg, "destino": destino_do_aviso(cfg, janela)}
     for a in saem:
         forma = forma_de_envio(janela, agora)
         ok, wamid, codigo = enviar(corpo_da_mensagem(a, forma, cfg), cfg)
