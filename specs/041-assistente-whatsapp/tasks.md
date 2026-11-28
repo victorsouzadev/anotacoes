@@ -48,7 +48,8 @@
 - [X] T006 [US1] Incluir `scripts/tests/test_vigia.py` no job `scripts` de `.github/workflows/ci.yml`.
 - [X] T007 [US1] Na seção "Rotinas" do `DEPLOY.md`: a linha do cron da vigia, o teste com `VIGIA_SEM_ENVIO=1` e o modelo
   `aviso_servidor` (texto de research.md R4). No `README.md`, uma linha sobre a vigia na estrutura do projeto.
-- [ ] T008 [US1] Com o dono e com confirmação, na VPS:
+- [X] T008 [US1] Com o dono e com confirmação, na VPS (feito em 2026-11-28; a primeira conferência mostrou o swap cheio de
+  páginas paradas, e a regra mudou no PR 132):
   - criar `data/plugins/env/whatsapp.env`;
   - mover `WHATSAPP_NUMERO_ID`, `WHATSAPP_DESTINO` e `WHATSAPP_MODELO`;
   - o dono cola o token;
@@ -69,7 +70,7 @@
   - registrar a rota em `Program.cs`.
 - [X] T010 [US2] Testes em `backend/Notas.Api.Tests/WhatsappNucleoTests.cs`, com os cinco casos do contrato.
 - [X] T011 [US2] Papel e schema `whatsapp` em `scripts/postgres-hub.sh`.
-- [ ] T012 [US2] Criar o repositório `hub-whatsapp` a partir do `hub-modelo`. Exige a confirmação do dono, porque grava no
+- [X] T012 [US2] Criar o repositório `hub-whatsapp` a partir do `hub-modelo`. Exige a confirmação do dono, porque grava no
   GitHub.
   - Em 2026-11-28 o código ficou pronto numa pasta local (`../hub-whatsapp`, com commit e 45 testes nos dois modos). Falta
     criar o repositório e enviar.
@@ -103,7 +104,7 @@
   `Dados/Limpeza30Dias.cs` (`BackgroundService`).
 - [X] T021 [US2] Criar a tela `hub-whatsapp/src/Plugin/wwwroot/index.html` (HTML com `@grafite/ui`, como o `hub-agente`), rota `/whatsapp/`: painel e mensagens
   (contracts/conversa.md, API da tela).
-- [ ] T022 [US2] Linha `whatsapp:` no `plugins.lock`, num PR separado, com o dono. Depois, `HUB_WHATSAPP_DONO`, o webhook na
+- [X] T022 [US2] Linha `whatsapp:` no `plugins.lock`, num PR separado, com o dono. Depois, `HUB_WHATSAPP_DONO`, o webhook na
   Meta e o `whatsapp.env` completo (quickstart).
 
 ## Phase 5: User Story 3, gravar com SIM (P3)
@@ -123,6 +124,10 @@
 ## Phase 6: Polish
 
 - [ ] T026 Varredura de segredos do quickstart (SC-008) e medida de memória (FR-021).
+  - 2026-11-28: 85 MB de 256 MB no ar.
+  - O log de requisições do ASP.NET gravava a URL do webhook com o `hub.verify_token`. Corrigido no hub-whatsapp#1 (só
+    Warning do framework), no ar em `b918549`. O dono decidiu manter o token.
+  - Falta repetir a varredura com mensagens reais, depois que o app for publicado.
 - [ ] T027 Status da 041 em `specs/README.md` e as tarefas marcadas aqui.
 
 ## Dependencies

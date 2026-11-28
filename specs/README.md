@@ -243,6 +243,12 @@ merge no GitHub como trava final. Status: **entrega 1 (só leitura) no ar** desd
 Pedido em 2026-11-28: avisos de falha do servidor no WhatsApp do dono (uma vez quando quebra, uma quando volta) e uma
 conversa com o hub pelo mesmo canal, pela API oficial da Meta. A conta da Meta (app `hub-avisos`, número de teste, usuário
 de sistema só de envio) já está pronta. Finanças entra com valores completos, só para o número do dono; a Anotação fica de
-fora. Status: **implementada, fora do ar**. A vigia (`scripts/vigia.py`), a sessão do dono no núcleo e o SDK 1.8.0 estão na branch
-`spec/041-assistente-whatsapp`. O plug-in `hub-whatsapp` está pronto localmente, sem repositório. Falta o que é do dono:
-o `whatsapp.env` na VPS, o modelo de Utilidade, o cron, o webhook na Meta e o `tarefas_criar` no `hub-tarefas`. [spec](041-assistente-whatsapp/spec.md) · [plano](041-assistente-whatsapp/plan.md)
+fora. Status: **no ar desde 2026-11-28**.
+- A vigia roda no cron a cada 5 minutos.
+- O plug-in `whatsapp` está no ar (`b918549`), com o webhook verificado na Meta.
+- Falta, do lado do dono:
+  - a Meta aprovar o modelo `aviso_servidor` (até lá, os avisos fora da janela de 24 h ficam pendentes);
+  - publicar o app `hub-avisos` (até lá, a Meta só manda eventos de teste do painel).
+- Fica para depois o `tarefas_criar` no `hub-tarefas`.
+
+[spec](041-assistente-whatsapp/spec.md) · [plano](041-assistente-whatsapp/plan.md)
