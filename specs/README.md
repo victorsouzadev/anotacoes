@@ -237,3 +237,10 @@ merge no GitHub como trava final. Status: **entrega 1 (só leitura) no ar** desd
 | # | Feature | Depende de | Artefatos |
 |---|---|---|---|
 | 040 | [Painel de plug-ins](040-painel-plugins/spec.md) | 039 | spec, plano, tarefas |
+
+## Assistente no WhatsApp e avisos do servidor (041)
+
+Pedido em 2026-11-28: avisos de falha do servidor no WhatsApp do dono (uma vez quando quebra, uma quando volta) e uma
+conversa com o hub pelo mesmo canal, pela API oficial da Meta. A conta da Meta (app `hub-avisos`, número de teste, usuário
+de sistema só de envio) já está pronta. Finanças entra com valores completos, só para o número do dono; a Anotação fica de
+fora. Status: **spec escrita**; falta o plano. [spec](041-assistente-whatsapp/spec.md)
