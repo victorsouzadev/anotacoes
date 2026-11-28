@@ -231,7 +231,9 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
       Os limites mudam com `VIGIA_DISCO_MAX`, `VIGIA_MEMORIA_MIN_MB`, `VIGIA_SWAP_MIN_LIVRE`, `VIGIA_BACKUP_MAX_H`,
       `VIGIA_TETO_24H` e `VIGIA_IGNORAR` (nomes de contêiner separados por espaço), no mesmo arquivo.
     - **Modelo `aviso_servidor`** (Utilidade, pt_BR), usado fora da janela de 24 h. O texto do corpo é:
-      `Aviso do servidor do hub: {{1}}. Responda detalhes para ver mais.`
+      `Alerta do seu servidor: um problema foi detectado em {{1}}. Responda detalhes para ver o que aconteceu.`
+      A variável é só a hora do aviso (`28/11 14:05`): com texto livre na variável, a Meta classifica o modelo como
+      Marketing. Responder "detalhes" abre a janela, e o resto sai como texto livre.
       Dentro da janela, o aviso sai como texto livre.
     - **Primeiro teste, sem mandar nada**: `VIGIA_SEM_ENVIO=1 /opt/notas-vps/scripts/vigia.py`. Depois, confira a
       `fotografia` em `data/db/vigia.json`.

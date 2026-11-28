@@ -132,12 +132,16 @@ class Envio(unittest.TestCase):
         self.assertEqual(vigia.forma_de_envio({"ultimaDoDono": vigia.iso(T0 - timedelta(hours=2))}, T0), "texto")
         self.assertEqual(vigia.forma_de_envio({"ultimaDoDono": vigia.iso(T0 - timedelta(hours=23, minutes=55))}, T0), "modelo")
 
-    def test_parametro_do_modelo_em_uma_linha(self):
-        p = vigia.parametro_do_modelo("⚠️ Servidor do hub: 2 problemas desde 28/11 14:00.\n• hub fora\n• disco 91%\n"
-                                      "Responda *detalhes* para ver mais.")
+    def test_resumo_em_uma_linha(self):
+        p = vigia.em_uma_linha("⚠️ Servidor do hub: 2 problemas desde 28/11 14:00.\n• hub fora\n• disco 91%\n"
+                               "Responda *detalhes* para ver mais.")
         self.assertNotIn("\n", p)
         self.assertEqual(p, "⚠️ Servidor do hub: 2 problemas desde 28/11 14:00.; hub fora; disco 91%")
-        self.assertLessEqual(len(vigia.parametro_do_modelo("a" * 2000)), 900)
+        self.assertLessEqual(len(vigia.em_uma_linha("a" * 2000)), 900)
+
+    def test_parametro_do_modelo_e_a_hora_do_aviso(self):
+        # A variável do modelo é só a hora: com texto livre, a Meta classifica o modelo como Marketing.
+        self.assertEqual(vigia.parametro_do_modelo({"criadoEm": vigia.iso(T0)}), "28/11 14:00")
 
     def _abrir(self, e):
         fora = {"hub": "hub fora do ar"}
@@ -159,6 +163,7 @@ class Envio(unittest.TestCase):
         vigia.enviar_avisos(e, saem, CFG, None, agora + 2 * CINCO, envio)
         self.assertEqual(envio.corpos[1]["type"], "template")
         self.assertEqual(envio.corpos[1]["template"]["name"], "aviso_servidor")
+        self.assertEqual(envio.corpos[1]["template"]["components"][0]["parameters"], [{"type": "text", "text": "28/11 14:15"}])
 
     def test_janela_fechada_cai_para_o_modelo(self):
         e = vigia.estado_vazio()
