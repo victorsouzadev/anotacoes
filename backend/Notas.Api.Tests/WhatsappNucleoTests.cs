@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Notas.Api.Data;
 using Notas.Api.Services.Plugins;
@@ -36,6 +37,9 @@ public class WhatsappNucleoTests : IClassFixture<WhatsappNucleoTests.Fabrica>
                 "anotacao: ghcr.io/victorsouzadev/hub-anotacao@v1", ""));
             builder.UseSetting("Plugins:Lock", Lock);
             builder.UseSetting("Whatsapp:Dono", Dono.ToUpperInvariant());
+            // Sem o arquivo do deployer, a primeira rodada do health apaga o estado semeado; num host novo do
+            // WithWebHostBuilder ela pode cair depois do Semear e o segredo vira 401.
+            builder.ConfigureTestServices(s => s.Remove(s.Single(d => d.ImplementationType == typeof(CacheDeHealth))));
         }
 
         Task IAsyncLifetime.DisposeAsync()
@@ -54,7 +58,7 @@ public class WhatsappNucleoTests : IClassFixture<WhatsappNucleoTests.Fabrica>
         Semear(f.Services);
     }
 
-    /// <summary>Estado dos plug-ins com o hash dos segredos; o host novo do WithWebHostBuilder sincroniza o registro ao subir.</summary>
+    /// <summary>Estado dos plug-ins com o hash dos segredos, semeado de novo em cada host do WithWebHostBuilder.</summary>
     private static void Semear(IServiceProvider sp)
     {
         using var s = sp.CreateScope();
