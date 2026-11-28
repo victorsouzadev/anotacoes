@@ -243,4 +243,5 @@ merge no GitHub como trava final. Status: **entrega 1 (só leitura) no ar** desd
 Pedido em 2026-11-28: avisos de falha do servidor no WhatsApp do dono (uma vez quando quebra, uma quando volta) e uma
 conversa com o hub pelo mesmo canal, pela API oficial da Meta. A conta da Meta (app `hub-avisos`, número de teste, usuário
 de sistema só de envio) já está pronta. Finanças entra com valores completos, só para o número do dono; a Anotação fica de
-fora. Status: **spec escrita**; falta o plano. [spec](041-assistente-whatsapp/spec.md)
+fora. Status: **planejada**: vigia em script de host (cron, 5 min) e conversa no plug-in `hub-whatsapp`, com tokens do dono
+emitidos pelo núcleo. [spec](041-assistente-whatsapp/spec.md) · [plano](041-assistente-whatsapp/plan.md)
