@@ -67,6 +67,7 @@ Só o plug-in grava esse arquivo, numa troca atômica. A vigia só lê.
 | Campo | Tipo | Regra |
 |---|---|---|
 | `ultimaDoDono` | data UTC | Última mensagem recebida do número do dono. A janela vai até `ultimaDoDono + 24 h`. |
+| `waId` | texto (dígitos) | O número do dono como a Meta mandou nessa mensagem. A vigia envia os avisos para ele, porque o celular do Brasil pode vir sem o nono dígito, e o `WHATSAPP_DESTINO` com o 9 não recebe. Só vale se for o mesmo número do destino, com ou sem o 9. |
 
 ## Plug-in: schema `whatsapp`
 

@@ -143,6 +143,22 @@ class Envio(unittest.TestCase):
         # A variável do modelo é só a hora: com texto livre, a Meta classifica o modelo como Marketing.
         self.assertEqual(vigia.parametro_do_modelo({"criadoEm": vigia.iso(T0)}), "28/11 14:00")
 
+    def test_destino_usa_o_wa_id_da_janela(self):
+        # A Meta manda o celular do Brasil sem o nono dígito; o destino com o 9 não recebe.
+        self.assertEqual(vigia.destino_do_aviso(CFG, {"waId": "559491035571"}), "559491035571")
+        self.assertEqual(vigia.destino_do_aviso(CFG, None), "5594991035571")
+        self.assertEqual(vigia.destino_do_aviso(CFG, {"ultimaDoDono": vigia.iso(T0)}), "5594991035571")
+        self.assertEqual(vigia.destino_do_aviso(CFG, {"waId": "5511987654321"}), "5594991035571")  # outro número
+
+    def test_modelo_sai_para_o_wa_id_da_janela(self):
+        e = vigia.estado_vazio()
+        self._abrir(e)
+        envio = EnvioFalso()
+        janela = {"ultimaDoDono": vigia.iso(T0 - timedelta(days=2)), "waId": "559491035571"}
+        vigia.enviar_avisos(e, vigia.aplicar_teto(e, T0 + CINCO, 20), CFG, janela, T0 + CINCO, envio)
+        self.assertEqual(envio.corpos[0]["type"], "template")
+        self.assertEqual(envio.corpos[0]["to"], "559491035571")
+
     def _abrir(self, e):
         fora = {"hub": "hub fora do ar"}
         conferencias(e, [fora, fora])
