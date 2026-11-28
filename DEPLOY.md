@@ -212,6 +212,34 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
 
      O certo seria o `mem_limit` no compose de cada projeto; enquanto não estiver lá, a rotina segura.
      Contêiner novo de outro projeto entra na lista. Para ver: `docker stats --no-stream`.
+10. Vigia do servidor (`scripts/vigia.py`, spec 041). A cada 5 minutos ela confere:
+    - se o hub responde;
+    - se algum contêiner está unhealthy, reiniciando ou parado com política de reinício;
+    - se o disco passou de 85%;
+    - se a memória livre caiu abaixo de 150 MB ou o swap está cheio;
+    - se o último backup local tem menos de 36 h e se a cópia externa falhou.
+
+    Avisa no WhatsApp do dono uma vez quando o problema começa e uma quando termina, com um lembrete a cada 24 h e no
+    máximo 20 avisos por dia. Não depende do hub: Python 3 do sistema, só a biblioteca padrão. O estado fica em
+    `data/db/vigia.json`, que a tela do plug-in `whatsapp` lê.
+    - **Configuração**: `data/plugins/env/whatsapp.env` (chmod 600), o mesmo arquivo do plug-in:
+      - `WHATSAPP_TOKEN`: token permanente do usuário de sistema, só `whatsapp_business_messaging`;
+      - `WHATSAPP_NUMERO_ID` e `WHATSAPP_DESTINO` (só dígitos, com 55);
+      - `WHATSAPP_MODELO` (padrão `aviso_servidor`) e `WHATSAPP_GRAPH_VERSAO` (padrão `v23.0`);
+      - `WHATSAPP_SEGREDO_APP` e `WHATSAPP_VERIFICACAO`: só para o webhook do plug-in.
+
+      Os limites mudam com `VIGIA_DISCO_MAX`, `VIGIA_MEMORIA_MIN_MB`, `VIGIA_SWAP_MIN_LIVRE`, `VIGIA_BACKUP_MAX_H`,
+      `VIGIA_TETO_24H` e `VIGIA_IGNORAR` (nomes de contêiner separados por espaço), no mesmo arquivo.
+    - **Modelo `aviso_servidor`** (Utilidade, pt_BR), usado fora da janela de 24 h. O texto do corpo é:
+      `Aviso do servidor do hub: {{1}}. Responda detalhes para ver mais.`
+      Dentro da janela, o aviso sai como texto livre.
+    - **Primeiro teste, sem mandar nada**: `VIGIA_SEM_ENVIO=1 /opt/notas-vps/scripts/vigia.py`. Depois, confira a
+      `fotografia` em `data/db/vigia.json`.
+    - **Cron**:
+      ```bash
+      */5 * * * * [ -x /opt/notas-vps/scripts/vigia.py ] && /opt/notas-vps/scripts/vigia.py >> /var/log/notas-vigia.log 2>&1
+      ```
+      O `scripts/logrotate-notas-limpeza` também gira o `notas-vigia.log` e o `notas-tetos.log`.
 
 ## Atualizações seguintes
 

@@ -54,7 +54,7 @@ jobs:
           HUB_PG_TESTE: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=postgres
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
 
-  # Scripts do host (backup das specs 025 e 036): shellcheck e testes sem rede.
+  # Scripts do host (backup das specs 025 e 036, vigia da 041): shellcheck e testes sem rede.
   scripts:
     runs-on: ubuntu-latest
     steps:
@@ -64,6 +64,8 @@ jobs:
       - run: sh scripts/tests/backup.test.sh
       - run: sh scripts/tests/limpeza.test.sh
       - run: sh scripts/tests/tetos.test.sh
+      # Vigia do servidor (spec 041): Python 3 só com a biblioteca padrão.
+      - run: python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
       - run: sh scripts/carga-sqlite.sh "" 100
 
   # Pacotes dos plug-ins (spec 032): SDK .NET e @grafite/ui.

@@ -7,7 +7,8 @@
 set -eu
 
 # "agente" (spec 039) só lê pelo núcleo, mas tem schema próprio para o histórico das execuções.
-PLUGINS="${PG_PLUGINS:-notas financas tarefas dieta treino criativo cerebro agente}"
+# "whatsapp" (spec 041): histórico de 30 dias da conversa e as confirmações.
+PLUGINS="${PG_PLUGINS:-notas financas tarefas dieta treino criativo cerebro agente whatsapp}"
 PSQL="${PSQL:-docker exec -i notas-postgres psql -U postgres -v ON_ERROR_STOP=1 -q}"
 
 senha() {

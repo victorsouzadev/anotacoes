@@ -26,15 +26,26 @@ public sealed class IaDoHub(OpcoesDoHub o, HttpClient? http = null)
     public static readonly TimeSpan Validade = TimeSpan.FromMinutes(10);
 
     /// <summary>Null quando o núcleo recusa (token sem <c>aud</c> do plug-in, plug-in sem <c>usaIa</c>) ou está fora do ar.</summary>
-    public async Task<ConfiguracaoIa?> ObterConfiguracao(HttpContext ctx, CancellationToken ct = default)
+    public Task<ConfiguracaoIa?> ObterConfiguracao(HttpContext ctx, CancellationToken ct = default)
     {
         var h = ctx.Request.Headers.Authorization.ToString();
-        if (!h.StartsWith("Bearer ey") || ctx.UsuarioId() is not { } usuario) return null;
+        return h.StartsWith("Bearer ") && ctx.UsuarioId() is { } usuario
+            ? ObterConfiguracao(h[7..], usuario, ct)
+            : Task.FromResult<ConfiguracaoIa?>(null);
+    }
+
+    /// <summary>
+    /// Mesma leitura com um token que não veio da requisição (1.8.0): o plug-in whatsapp recebe do núcleo um token curto
+    /// do dono (<c>aud=whatsapp</c>), porque a mensagem da Meta não traz login (spec 041).
+    /// </summary>
+    public async Task<ConfiguracaoIa?> ObterConfiguracao(string token, string usuario, CancellationToken ct = default)
+    {
+        if (!token.StartsWith("ey") || string.IsNullOrWhiteSpace(usuario)) return null;
         lock (_trava)
             if (_cache.TryGetValue(usuario, out var c) && c.Ate > DateTime.UtcNow) return c.Config;
 
         using var req = new HttpRequestMessage(HttpMethod.Get, o.Nucleo.TrimEnd('/') + "/api/core/ia");
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", h[7..]);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         try
         {
             using var r = await _http.SendAsync(req, ct);

@@ -62,3 +62,6 @@ app.MapGet(manifesto.Rota + "/api/eu", (HttpContext c) => c.UsuarioId()).Require
 
 Mudar `<Version>` no `Hub.Plugin.Sdk.csproj` publica uma Release nova (`.github/workflows/pacotes.yml`). O deployer aceita
 o contrato atual e o anterior (`Plugins.ContratoAtual`).
+
+- 1.8.0 (spec 041): `IaDoHub.ObterConfiguracao(token, usuario)`, para quem recebe o token do usuário fora da requisição
+  (o plug-in whatsapp, com a sessão curta do núcleo).
