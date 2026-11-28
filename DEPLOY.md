@@ -189,11 +189,16 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
      ```
      Este acesso passa pelo ops: rode o restart em segundo plano
      (`systemd-run --on-active=3 /bin/systemctl restart docker`) e confira depois com `docker ps`.
-   - **Teto de memória do hub**: API 320m, Caddy 96m, deployer 192m, ops 128m, Postgres 256m e 256m por
+   - **Teto de memória do hub**: API 320m, Caddy 96m, deployer 192m, ops 192m, Postgres 256m e 256m por
      plug-in (`docker-compose.yml` e deployer). API, deployer, ops e plug-ins usam `DOTNET_gcServer=0`: com
      2 CPUs o GC de servidor mantém um heap por núcleo.
-   - **Teto dos projetos de fora do hub**, dado com `docker update --memory <m> --memory-swap <2×m> <contêiner>`
-     (cerca de 1,5× o pico em `/sys/fs/cgroup/system.slice/docker-<id>.scope/memory.peak`):
+   - **Teto dos projetos de fora do hub**: `scripts/tetos.sh` aplica com `docker update --memory <m> --memory-swap <2×m>`
+     a lista de `scripts/tetos-vps.conf` (cerca de 1,5× o pico em `/sys/fs/cgroup/system.slice/docker-<id>.scope/memory.peak`).
+     O `docker update` se perde quando o projeto recria o contêiner, então o cron reaplica a cada 15 min:
+     ```bash
+     */15 * * * * [ -x /opt/notas-vps/scripts/tetos.sh ] && /opt/notas-vps/scripts/tetos.sh >> /var/log/notas-tetos.log 2>&1
+     ```
+     Tetos em 2026-11-28:
 
      | Contêiner | Teto |
      |---|---|
@@ -205,8 +210,8 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
      | forge-caddy | 96m |
      | convite-caddy, financas-caddy, hb-doces-caddy, viihmimos-web-1 | 64m |
 
-     O `docker update` se perde quando o contêiner é recriado (deploy do próprio projeto); para ficar de vez,
-     o teto precisa ir para o `mem_limit` do compose de cada um. Para ver: `docker stats --no-stream`.
+     O certo seria o `mem_limit` no compose de cada projeto; enquanto não estiver lá, a rotina segura.
+     Contêiner novo de outro projeto entra na lista. Para ver: `docker stats --no-stream`.
 
 ## Atualizações seguintes
 
@@ -376,7 +381,7 @@ docker logs --tail 100 site-<slug>                           # o mesmo que "Logs
 
 Serviços `cerebro` (API, MCP, worker) e `cerebro-webdav` (rclone), atrás do profile `cerebro`.
 O Caddy do hub publica `/cerebro/*` e `/dav/*`, **só por HTTPS**: pelo IP:8090 eles respondem 403.
-Detalhes de uso em [cerebro/README.md](cerebro/README.md).
+Detalhes de uso no README do plug-in [hub-cerebro](https://github.com/victorsouzadev/hub-cerebro).
 
 ### Ligar pela primeira vez
 
@@ -409,7 +414,7 @@ spec 034 e `/api/mcp/dieta` e `/api/mcp/tarefas` desde a 035, nas mesmas URLs e 
 registros rápidos de refeição, peso e água), autenticados pelo
 token gerado na tela do Segundo Cérebro (`data/cerebro/hub/access/apps-token.json`, montado só leitura em
 `/access`). O Cérebro usa esses MCPs na rotina de sincronização. Detalhes em
-[cerebro/README.md](cerebro/README.md#apps-do-hub-mcps-e-rotina-de-sincronização).
+[README do hub-cerebro](https://github.com/victorsouzadev/hub-cerebro#apps-do-hub-mcps-e-rotina-de-sincronização).
 
 ## App Android das Tarefas
 
@@ -533,7 +538,7 @@ Troca (033, T009 e T010), sempre com confirmação:
    `docker-compose.yml`, e o `cerebro-webdav` montando a pasta nova com `user: "0:0"` e `cap_drop: [ALL]` (assim o que
    ele grava é do root e o plug-in consegue editar).
 4. Depois do deploy: `cat data/plugins/estado.json`, `curl http://127.0.0.1:8090/cerebro/health` e o smoke test
-   (`cerebro/scripts/smoke-test.sh`). Voltar é comentar a linha do lock e repor o serviço no compose.
+   (`scripts/smoke-test.sh` do hub-cerebro). Voltar é comentar a linha do lock e repor o serviço no compose.
 
 **Plug-ins congelados (034).** O Editor de Imagens, os Moldes, o Bolo 3D e a Precificação são o plug-in `criativo`
 ([hub-criativo](https://github.com/victorsouzadev/hub-criativo)); o Treino é o `treino` ([hub-treino](https://github.com/victorsouzadev/hub-treino)).

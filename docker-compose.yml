@@ -217,7 +217,7 @@ services:
       # Desde a spec 033 o estado do Cérebro mora na pasta de dados do plug-in.
       - ./data/plugins/dados/cerebro/hub/access:/access:ro
       - ./data/ops-access:/hub-access:ro
-    mem_limit: 128m
+    mem_limit: 192m
 
 networks:
   sites:

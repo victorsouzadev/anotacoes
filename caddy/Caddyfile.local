@@ -6,7 +6,17 @@
 :8080 {
     encode zstd gzip
 
-    # Ferramenta "Segundo Cérebro" (cerebro/README.md) e MCP de operação (/ops). Só por HTTPS: a senha do WebDAV,
+    # Cabeçalhos de segurança do hub e das telas dos plug-ins (mesma origem). O HSTS vale porque o TLS é do
+    # nginx-proxy-manager; por HTTP (teste local, IP:8090) o navegador o ignora.
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "SAMEORIGIN"
+        -Server
+    }
+
+    # Ferramenta "Segundo Cérebro" (plug-in hub-cerebro) e MCP de operação (/ops). Só por HTTPS: a senha do WebDAV,
     # o token do MCP e as notas não podem passar em texto puro. O HTTPS vem do
     # nginx-proxy-manager (subdomínio → notas-caddy:8080), que manda X-Forwarded-Proto.
     # No teste local, CEREBRO_PERMITIR_HTTP=sim libera o HTTP.

@@ -1,5 +1,6 @@
 <!--
 Relatório de sincronização
+- 2.0.1 (2026-11-28, PATCH): "Serviços à parte" sem o `cerebro/`, que saiu do núcleo (spec 033, T012).
 - Versão: 1.0.0 → 2.0.0 (MAJOR: Princípio I redefinido)
 - Princípio I: "Um hub, um login, um backend" → "Um hub, um login, um banco". Ferramentas podem
   ser plug-ins em repositório próprio, desde que sigam o contrato da spec 029, usem o login do
@@ -93,7 +94,7 @@ plano com o motivo e a alternativa mais simples rejeitada.
 | Banco | Banco `hub` no `notas-postgres`: schema `nucleo` e um schema e um papel por plug-in; cada esquema é criado pelo `Esquema.Garantir` do SDK, sem migrações (specs 037 e 038) |
 | Núcleo | Login, contas, hub, Configurações (IA), Publicar e o registro de plug-ins; as demais ferramentas são plug-ins desde as specs 033 a 035 |
 | Plug-ins | Repositório `hub-<id>`, imagem no GHCR, `plugin.json`, `Hub.Plugin.Sdk` e `@grafite/ui` (specs 029 e 032) |
-| Serviços à parte | .NET 10 (`cerebro/`, `ops/`), `deployer/` é o único com `docker.sock` |
+| Serviços à parte | .NET 10 (`ops/`), `deployer/` é o único com `docker.sock` |
 | Android | Kotlin + Jetpack Compose, Room, local-first |
 | Desktop | WPF + WebView2 hospedando o mesmo `NotasApp` |
 | MCP | Cada ferramenta pode expor MCP em `/api/mcp/<ferramenta>` (núcleo) ou `/<id>/mcp` (plug-in), com o mesmo login |
@@ -121,4 +122,4 @@ versionadas em SemVer: MAJOR para remover ou redefinir princípio, MINOR para pr
 seção nova, PATCH para redação. Todo plano e revisão de PR verifica conformidade; violação
 só é aceita quando justificada na tabela "Complexity Tracking" do plano.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-18 | **Last Amended**: 2026-11-19
+**Version**: 2.0.1 | **Ratified**: 2026-11-18 | **Last Amended**: 2026-11-28

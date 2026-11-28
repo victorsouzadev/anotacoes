@@ -1,0 +1,14 @@
+# Atualizações das actions do GitHub, que ficam fixadas pelo commit (o comentário diz a versão).
+# Uma tag pode ser movida para outro commit; o deploy roda com a chave SSH da VPS.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"

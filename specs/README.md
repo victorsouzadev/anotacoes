@@ -100,7 +100,7 @@ Todas têm `checklists/requirements.md`.
 Pedido em 2026-11-19: dividir o hub em vários repositórios, com este como núcleo e as ferramentas
 conectadas como plug-ins, **todas usando o mesmo banco**. Desenho:
 [Hub e Plug-ins](https://claude.ai/artifact/T4ifWBSrGHX1ikcrpQ9Wfo). A constituição foi emendada
-para a v2.0.0 (Princípio I: "Um hub, um login, um banco"). Status: a base (029 a 032) está no código com pendências; a 033 (Cérebro) está em produção desde 20/11/2026 (falta T011 e T012); a 034 (Criativo e Treino congelados) está em produção desde 21/11/2026; a 035 ainda não começou.
+para a v2.0.0 (Princípio I: "Um hub, um login, um banco"). Status: a base (029 a 032) está no código com pendências; a 033 (Cérebro) está em produção desde 20/11/2026 (falta parte da T012: `features/cerebro/` no frontend); a 034 (Criativo e Treino congelados) está em produção desde 21/11/2026; a 035 também está em produção: Dieta, Tarefas, Anotação, Finanças e Notas são plug-ins (conferido em 2026-11-28).
 
 | # | Feature | Depende de | Artefatos |
 |---|---|---|---|
@@ -232,7 +232,7 @@ ferramenta nova (repositório `hub-<id>` e PR), com a skill `plugin-hub`. A IA v
 ## Painel de plug-ins (040)
 
 Pedido em 2026-11-24: uma interface para pôr no ar, atualizar, voltar e desligar plug-ins, sem dar poder à IA e com o
-merge no GitHub como trava final. Status: **entrega 1 (só leitura) pronta na branch**, sem PR; faltam a T015 e as entregas 2 e 3.
+merge no GitHub como trava final. Status: **entrega 1 (só leitura) no ar** desde 2026-11-28 (PR 123); faltam a T015, que depende do token de leitura do dono, e as entregas 2 e 3.
 
 | # | Feature | Depende de | Artefatos |
 |---|---|---|---|
