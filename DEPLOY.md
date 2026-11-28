@@ -165,7 +165,7 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
    ```bash
    crontab -e
    # adicionar, depois do backup das 4h:
-   30 4 * * * /opt/notas-vps/scripts/limpeza.sh >> /var/log/notas-limpeza.log 2>&1
+   30 4 * * * [ -x /opt/notas-vps/scripts/limpeza.sh ] && /opt/notas-vps/scripts/limpeza.sh >> /var/log/notas-limpeza.log 2>&1
    cp /opt/notas-vps/scripts/logrotate-notas-limpeza /etc/logrotate.d/notas-limpeza
    # journal com teto fixo (a rotina também limpa, mas assim ele nem passa disso):
    mkdir -p /etc/systemd/journald.conf.d
@@ -173,6 +173,40 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
    systemctl restart systemd-journald
    ```
    Para conferir: `tail -20 /var/log/notas-limpeza.log` e `docker system df`.
+
+9. Memória e Docker da VPS (feito em 2026-11-28, quando o swap estava cheio e sobravam 370 MB de RAM).
+   A VPS tem 1,9 GiB e 2 CPUs para uns 30 contêineres, de vários projetos.
+   - **Sem tela gráfica**: a VPS sobe em modo texto e o lightdm/Xorg ficam parados. Para voltar:
+     `systemctl set-default graphical.target`.
+   - **`/etc/docker/daemon.json`**: logs com no máximo 3 arquivos de 20 MB por contêiner e `live-restore`,
+     que mantém os contêineres de pé quando o Docker reinicia. O limite de log só vale para contêiner
+     criado depois; os antigos ficam com a limpeza diária até serem recriados.
+     ```bash
+     printf '{\n  "live-restore": true,\n  "log-driver": "json-file",\n  "log-opts": { "max-size": "20m", "max-file": "3" }\n}\n' > /etc/docker/daemon.json
+     dockerd --validate --config-file /etc/docker/daemon.json
+     systemctl reload docker     # liga o live-restore sem derrubar nada
+     systemctl restart docker    # carrega o limite de log; com o live-restore, os contêineres continuam
+     ```
+     Este acesso passa pelo ops: rode o restart em segundo plano
+     (`systemd-run --on-active=3 /bin/systemctl restart docker`) e confira depois com `docker ps`.
+   - **Teto de memória do hub**: API 320m, Caddy 96m, deployer 192m, ops 128m, Postgres 256m e 256m por
+     plug-in (`docker-compose.yml` e deployer). API, deployer, ops e plug-ins usam `DOTNET_gcServer=0`: com
+     2 CPUs o GC de servidor mantém um heap por núcleo.
+   - **Teto dos projetos de fora do hub**, dado com `docker update --memory <m> --memory-swap <2×m> <contêiner>`
+     (cerca de 1,5× o pico em `/sys/fs/cgroup/system.slice/docker-<id>.scope/memory.peak`):
+
+     | Contêiner | Teto |
+     |---|---|
+     | nginx-proxy-manager | 384m |
+     | viihmimos-api-1 | 256m |
+     | financas-api, forge-api | 192m |
+     | portainer | 160m |
+     | convite-vps-api-1, hb-doces-api | 128m |
+     | forge-caddy | 96m |
+     | convite-caddy, financas-caddy, hb-doces-caddy, viihmimos-web-1 | 64m |
+
+     O `docker update` se perde quando o contêiner é recriado (deploy do próprio projeto); para ficar de vez,
+     o teto precisa ir para o `mem_limit` do compose de cada um. Para ver: `docker stats --no-stream`.
 
 ## Atualizações seguintes
 
