@@ -18,7 +18,7 @@
 
 ## Phase 2: Foundational
 
-- [ ] T003 Mudanças no SDK (`pacotes/Hub.Plugin.Sdk/Ia.cs`):
+- [X] T003 Mudanças no SDK (`pacotes/Hub.Plugin.Sdk/Ia.cs`):
   - nova sobrecarga `IaDoHub.ObterConfiguracao(string token, string usuario, CancellationToken)`, que a versão com
     `HttpContext` passa a usar por dentro;
   - SDK na versão 1.8.0, em `pacotes/Hub.Plugin.Sdk/Hub.Plugin.Sdk.csproj`;
@@ -61,14 +61,14 @@
 
 **Independent Test**: os cenários da entrega 2 do quickstart.
 
-- [ ] T009 [US2] Criar a rota `POST /api/core/whatsapp/sessao` (contracts/nucleo-whatsapp.md) em
+- [X] T009 [US2] Criar a rota `POST /api/core/whatsapp/sessao` (contracts/nucleo-whatsapp.md) em
   `backend/Notas.Api/Endpoints/WhatsappNucleoEndpoints.cs`:
   - lista fixa `AudienciasDoWhatsapp`;
   - `HUB_WHATSAPP_DONO`, lido da configuração `Whatsapp:Dono`;
   - limite de 30 pedidos por minuto;
   - registrar a rota em `Program.cs`.
-- [ ] T010 [US2] Testes em `backend/Notas.Api.Tests/WhatsappNucleoTests.cs`, com os cinco casos do contrato.
-- [ ] T011 [US2] Papel e schema `whatsapp` em `scripts/postgres-hub.sh`.
+- [X] T010 [US2] Testes em `backend/Notas.Api.Tests/WhatsappNucleoTests.cs`, com os cinco casos do contrato.
+- [X] T011 [US2] Papel e schema `whatsapp` em `scripts/postgres-hub.sh`.
 - [ ] T012 [US2] Criar o repositório `hub-whatsapp` a partir do `hub-modelo`. Exige a confirmação do dono, porque grava no
   GitHub.
   - `plugin.json`: `id: whatsapp`, `rota: /whatsapp`, `tabelas.prefixo: whatsapp_`, `usaIa: true`, `mcp: null`.

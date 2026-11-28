@@ -121,6 +121,8 @@ public static class NotasApp
         builder.Services.AddHttpClient<Notas.Api.Services.Agente.IDeployerDoAgente, Notas.Api.Services.Agente.DeployerDoAgenteHttp>(
             c => c.Timeout = TimeSpan.FromSeconds(40));
         // Painel de plug-ins (spec 040): só leitura. Sem redirecionamento, o token não sai de api.github.com.
+        builder.Services.Configure<Notas.Api.Endpoints.WhatsappOptions>(
+            builder.Configuration.GetSection(Notas.Api.Endpoints.WhatsappOptions.SectionName));
         builder.Services.Configure<Notas.Api.Services.Painel.PainelOptions>(
             builder.Configuration.GetSection(Notas.Api.Services.Painel.PainelOptions.SectionName));
         builder.Services.AddHttpClient<Notas.Api.Services.Painel.IGithubDoPainel, Notas.Api.Services.Painel.GithubDoPainel>(
@@ -243,6 +245,7 @@ public static class NotasApp
         app.MapPainelPluginsEndpoints();
         app.MapOAuthNucleoEndpoints();
         app.MapAgenteNucleoEndpoints();
+        app.MapWhatsappNucleoEndpoints();
         if (options?.Desktop == true || app.Configuration.GetValue<bool>("Desktop:Enabled")) app.MapDesktopAuthEndpoints();
         options?.MapExtra?.Invoke(app);
 

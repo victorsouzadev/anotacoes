@@ -242,6 +242,18 @@ public class SdkTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Ia_do_hub_com_token_de_fora_da_requisicao()
+    {
+        var f = new IaFalsa(HttpStatusCode.OK, """{"provedor":"openrouter","modelo":"m","chave":"sk-2"}""");
+        var ia = new IaDoHub(new OpcoesDoHub { Nucleo = "http://api:8080/" }, new HttpClient(f));
+        Assert.Equal("sk-2", (await ia.ObterConfiguracao("eyJ.w.x", "dono"))!.Chave);
+        Assert.Equal("Bearer eyJ.w.x", f.Auth);
+        Assert.Null(await ia.ObterConfiguracao("hub_x", "dono"));
+        Assert.Null(await ia.ObterConfiguracao("eyJ.w.x", ""));
+        Assert.Equal(1, f.Chamadas);
+    }
+
+    [Fact]
     public async Task Ia_do_hub_recusada_ou_vazia()
     {
         var recusa = new IaDoHub(new OpcoesDoHub(), new HttpClient(new IaFalsa(HttpStatusCode.Forbidden, "{}")));
