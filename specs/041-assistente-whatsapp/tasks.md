@@ -71,14 +71,17 @@
 - [X] T011 [US2] Papel e schema `whatsapp` em `scripts/postgres-hub.sh`.
 - [ ] T012 [US2] Criar o repositório `hub-whatsapp` a partir do `hub-modelo`. Exige a confirmação do dono, porque grava no
   GitHub.
+  - Em 2026-11-28 o código ficou pronto numa pasta local (`../hub-whatsapp`, com commit e 45 testes nos dois modos). Falta
+    criar o repositório e enviar.
+  - A CI dele baixa o SDK 1.8.0 da Release `sdk-v1.8.0`, que só sai depois do merge deste núcleo.
   - `plugin.json`: `id: whatsapp`, `rota: /whatsapp`, `tabelas.prefixo: whatsapp_`, `usaIa: true`, `mcp: null`.
-- [ ] T013 [P] [US2] Criar as entidades `whatsapp_mensagens` e `whatsapp_confirmacoes` em
+- [X] T013 [P] [US2] Criar as entidades `whatsapp_mensagens` e `whatsapp_confirmacoes` em
   `hub-whatsapp/backend/Whatsapp.Api/Dados/WhatsappDb.cs`.
   - Usam os campos `Mensagem.meta_id` (único), `Mensagem.direcao`, `Mensagem.situacao` e `Mensagem.texto`, e o índice
     parcial de `Confirmacao` (data-model.md).
-- [ ] T014 [P] [US2] Criar a verificação HMAC e a do `verify_token`, em tempo constante, em
+- [X] T014 [P] [US2] Criar a verificação HMAC e a do `verify_token`, em tempo constante, em
   `hub-whatsapp/backend/Whatsapp.Api/Webhook/Assinatura.cs`, com testes.
-- [ ] T015 [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Webhook/WebhookEndpoints.cs` e `Fila.cs`, pelo
+- [X] T015 [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Webhook/WebhookEndpoints.cs` e `Fila.cs`, pelo
   contracts/webhook-meta.md:
   - deduplicação por `meta_id`;
   - número do dono;
@@ -88,17 +91,17 @@
   - reprocessamento na subida;
   - limite de chamadas.
   - Testes de integração.
-- [ ] T016 [P] [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Conversa/Comandos.cs`, com `ajuda`, `status`, `detalhes` e
+- [X] T016 [P] [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Conversa/Comandos.cs`, com `ajuda`, `status`, `detalhes` e
   testes. O `status` e o `detalhes` vêm de `Hub/VigiaArquivo.cs`.
-- [ ] T017 [P] [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Hub/SessaoDoNucleo.cs` (tokens em cache até 30 s antes do
+- [X] T017 [P] [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Hub/SessaoDoNucleo.cs` (tokens em cache até 30 s antes do
   `exp`) e `ClienteMcp.cs` (`tools/list` e `tools/call`, catálogo de 1 h filtrado pela lista permitida).
-- [ ] T018 [P] [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Ia/ClienteIa.cs`, só texto, para `anthropic` e
+- [X] T018 [P] [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Ia/ClienteIa.cs`, só texto, para `anthropic` e
   `openrouter`.
-- [ ] T019 [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Conversa/Intencao.cs` (validação pura, com testes) e
+- [X] T019 [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Conversa/Intencao.cs` (validação pura, com testes) e
   `Atendente.cs` (laço do contracts/conversa.md, recusas, IA fora, limpeza de segredos).
-- [ ] T020 [P] [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Meta/EnvioMeta.cs` (texto livre) e
+- [X] T020 [P] [US2] Criar `hub-whatsapp/backend/Whatsapp.Api/Meta/EnvioMeta.cs` (texto livre) e
   `Dados/Limpeza30Dias.cs` (`BackgroundService`).
-- [ ] T021 [US2] Criar a tela `hub-whatsapp/frontend/`, rota `/whatsapp/`, com `@grafite/ui`: painel e mensagens
+- [X] T021 [US2] Criar a tela `hub-whatsapp/src/Plugin/wwwroot/index.html` (HTML com `@grafite/ui`, como o `hub-agente`), rota `/whatsapp/`: painel e mensagens
   (contracts/conversa.md, API da tela).
 - [ ] T022 [US2] Linha `whatsapp:` no `plugins.lock`, num PR separado, com o dono. Depois, `HUB_WHATSAPP_DONO`, o webhook na
   Meta e o `whatsapp.env` completo (quickstart).
@@ -109,11 +112,11 @@
 
 **Independent Test**: os cenários da entrega 3 do quickstart.
 
-- [ ] T023 [US3] Criar `hub-whatsapp/backend/Whatsapp.Api/Conversa/Confirmacoes.cs`:
+- [X] T023 [US3] Criar `hub-whatsapp/backend/Whatsapp.Api/Conversa/Confirmacoes.cs`:
   - abrir, usar com `UPDATE ... WHERE usada_em IS NULL AND expira_em > now()` e cancelar;
   - testes de SIM repetido, SIM atrasado e outra mensagem (`Confirmacao.usada_em`, `Confirmacao.expira_em` do
     data-model.md).
-- [ ] T024 [US3] Comando `anota` e `acao: gravar` no `Atendente` com `cerebro.capture`.
+- [X] T024 [US3] Comando `anota` e `acao: gravar` no `Atendente` com `cerebro.capture`.
 - [ ] T025 [US3] No repositório `hub-tarefas`, num PR próprio: a ferramenta MCP `tarefas_criar` (título e data opcional).
   Depois, incluir a ferramenta na lista de gravação do plug-in.
 

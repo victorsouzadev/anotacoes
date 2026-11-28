@@ -35,7 +35,7 @@ São duas peças, que só se falam por dois arquivos JSON em `data/db/`:
 - Python 3.12 do sistema na vigia, só a biblioteca padrão (`urllib`, `json`, `fcntl`). Conferido na VPS em 2026-11-28.
   Saiu de sh com `jq` porque a máquina de estados com horários fica legível e testável sem `jq` local.
 - C# .NET 9 no plug-in.
-- Angular 21 na tela `/whatsapp/`.
+- Tela `/whatsapp/` em HTML com `@grafite/ui`, como a do `hub-agente`, sem Angular próprio.
 - C# .NET 9 nas mudanças do núcleo e do SDK.
 
 **Primary Dependencies**:
@@ -126,7 +126,7 @@ backend/Whatsapp.Api/
 ├── Ia/               # ClienteIa.cs (anthropic | openrouter, só texto)
 └── Dados/            # WhatsappDb.cs, Limpeza30Dias.cs
 backend/Whatsapp.Api.Tests/
-frontend/             # tela /whatsapp/: incidentes, avisos pendentes, estado da conta, últimas mensagens
+src/Plugin/wwwroot/    # tela /whatsapp/: incidentes, avisos pendentes, estado da conta, últimas mensagens
 plugin.json, Dockerfile, .github/workflows/ci.yml
 
 # hub-tarefas (PR pequeno, só na entrega da US3)
