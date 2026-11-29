@@ -22,7 +22,8 @@ public record PluginNoPainel(string Id, string Nome, string Situacao, string? Ve
 public record LinhaDoLock(string Id, string Versao, bool Ativo);
 
 /// <summary>O que o deployer gravou sobre o plug-in. Manifesto nulo = a primeira subida falhou.</summary>
-public record EstadoDoDeployer(string Id, string Versao, string? VersaoAnterior, Manifesto? Manifesto, bool NoAr, string? UltimaFalha, bool Ativo);
+public record EstadoDoDeployer(string Id, string Versao, string? VersaoAnterior, Manifesto? Manifesto, bool NoAr, string? UltimaFalha, bool Ativo,
+    DateTime? AtualizadoEm = null);
 
 /// <summary>Resposta de <c>GET /plugins/{id}/preparo</c> do deployer.</summary>
 public record PreparoDoPlugin(bool Papel, bool Schema, string? DonoDoSchema, bool Conexao, bool Permissoes, bool? Conecta);

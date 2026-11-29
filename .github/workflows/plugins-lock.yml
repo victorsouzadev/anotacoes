@@ -1,0 +1,106 @@
+# Painel de plug-ins (spec 040, contracts/workflow.md): muda uma linha do plugins.lock e abre o PR.
+# Disparado pelo hub com um token que só tem Actions (leitura e escrita) neste repositório: o hub não faz merge,
+# não aprova e não toca outro arquivo. O merge continua sendo do dono. O workflow não usa os segredos da VPS.
+name: Painel de plug-ins
+
+on:
+  workflow_dispatch:
+    inputs:
+      operacao:
+        description: Id da operação do painel (UUID)
+        required: true
+      id:
+        description: Id do plug-in
+        required: true
+      acao:
+        description: ligar, versao ou desligar
+        required: true
+      versao:
+        description: Commit curto (7 hexadecimais); vazio em desligar
+        required: false
+        default: ""
+      versao_antes:
+        description: Versão no registro quando o dono revisou (vazio para plug-in novo)
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: plugins-lock
+  cancel-in-progress: false
+
+jobs:
+  pr:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      # As entradas chegam por env e nunca são interpoladas no shell.
+      OPERACAO: ${{ inputs.operacao }}
+      PLUGIN: ${{ inputs.id }}
+      ACAO: ${{ inputs.acao }}
+      VERSAO: ${{ inputs.versao }}
+      VERSAO_ANTES: ${{ inputs.versao_antes }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Confere as entradas
+        run: |
+          set -eu
+          echo "$OPERACAO" | grep -Eqx '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' || { echo "operação inválida"; exit 1; }
+          echo "$PLUGIN" | grep -Eqx '[a-z][a-z0-9-]{1,30}' || { echo "id inválido"; exit 1; }
+          case "$ACAO" in ligar|versao|desligar) ;; *) echo "ação inválida"; exit 1 ;; esac
+          if [ "$ACAO" = desligar ]; then
+            [ -z "$VERSAO" ] || { echo "desligar não leva versão"; exit 1; }
+          else
+            echo "$VERSAO" | grep -Eqx '[0-9a-f]{7}' || { echo "versão inválida"; exit 1; }
+          fi
+          [ -z "$VERSAO_ANTES" ] || echo "$VERSAO_ANTES" | grep -Eqx '[0-9a-f]{7}' || { echo "versão de antes inválida"; exit 1; }
+
+      - name: Não abre outro PR para a mesma operação ou o mesmo plug-in
+        id: existe
+        run: |
+          set -eu
+          if git ls-remote --exit-code --heads origin "painel/$OPERACAO" >/dev/null; then
+            echo "A branch painel/$OPERACAO já existe."; echo "pular=1" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if gh pr list --state open --json body --jq '.[].body' | grep -Fqx "plugin: $PLUGIN"; then
+            echo "Já há um PR aberto do plug-in $PLUGIN."; echo "pular=1" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+      - name: Muda a linha
+        if: steps.existe.outputs.pular != '1'
+        run: |
+          set -eu
+          python3 scripts/plugins-lock.py "$ACAO" "$PLUGIN" "$VERSAO" --antes "$VERSAO_ANTES"
+          # Só o plugins.lock, e uma linha só (acrescentada, trocada ou comentada).
+          [ "$(git diff --name-only)" = "plugins.lock" ] || { echo "mudou outro arquivo"; exit 1; }
+          set -- $(git diff --numstat -- plugins.lock)
+          [ "$1" = 1 ] && [ "$2" -le 1 ] || { echo "mudou mais de uma linha"; exit 1; }
+
+      - name: Abre o PR e chama a CI
+        if: steps.existe.outputs.pular != '1'
+        run: |
+          set -eu
+          ramo="painel/$OPERACAO"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$ramo"
+          git commit -q -am "Plug-ins: $ACAO $PLUGIN $VERSAO (painel)"
+          git push -q origin "$ramo"
+          {
+            echo "Pedido pelo painel de plug-ins (spec 040). O merge é do dono; depois dele, o deploy leva a linha ao deployer."
+            echo
+            echo "- Ação: \`$ACAO\`"
+            echo "- Versão: \`${VERSAO:-(sem)}\`; antes: \`${VERSAO_ANTES:-(sem)}\`"
+            echo "- Operação: \`$OPERACAO\`"
+            echo
+            echo "plugin: $PLUGIN"
+          } > corpo.md
+          gh pr create --base main --head "$ramo" --title "Plug-ins: $ACAO $PLUGIN $VERSAO (painel)" --body-file corpo.md
+          # PR aberto por workflow não dispara a CI sozinho: o ci.yml tem gatilho manual para isso.
+          gh workflow run ci.yml --ref "$ramo"

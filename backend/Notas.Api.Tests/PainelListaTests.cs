@@ -38,10 +38,28 @@ public class GithubFalso : IGithubDoPainel
     {
         ["abc1234"] = new(Etapas.Feita), ["bbbbbbb"] = new(Etapas.Feita), ["ccccccc"] = new(Etapas.Falhou),
     });
+    public bool Congelado { get; set; }
     public Task<string?> ManifestoAsync(string id, string versao, CancellationToken ct) => R<string?>($$"""
         {"id":"{{id}}","nome":"Ferramenta nova","icone":"grid","contrato":1,"rota":"/{{id}}","porta":8080,"health":"/{{id}}/h",
-         "tabelas":{"prefixo":"{{id}}_"} }
+         "tabelas":{"prefixo":"{{id}}_"},"congelado":{{(Congelado ? "true" : "false")}} }
         """);
+
+    // Entregas 2 e 3: o disparo do plugins-lock.yml e os PRs do núcleo.
+    public bool PodeDisparar { get; set; } = true;
+    public bool DisparoFalha { get; set; }
+    public List<(string Op, string Id, string Acao, string? Versao, string? Antes)> Disparos { get; } = [];
+    public System.Collections.Concurrent.ConcurrentDictionary<string, PrDoPainel> Prs { get; } = new();
+    public int? PrAberto { get; set; }
+
+    public Task DispararAsync(string operacao, string id, string acao, string? versao, string? versaoAntes, CancellationToken ct)
+    {
+        if (DisparoFalha) throw new GithubException("O GitHub recusou o token de disparo.");
+        lock (Disparos) Disparos.Add((operacao, id, acao, versao, versaoAntes));
+        return Task.CompletedTask;
+    }
+
+    public Task<PrDoPainel?> PrDaOperacaoAsync(string operacao, CancellationToken ct) => Task.FromResult(Prs.GetValueOrDefault(operacao));
+    public Task<int?> PrAbertoDoPluginAsync(string id, CancellationToken ct) => Task.FromResult(PrAberto);
 }
 
 public class DeployerDoPainelFalso : IDeployerDoPainel
@@ -51,7 +69,18 @@ public class DeployerDoPainelFalso : IDeployerDoPainel
     private Task<T> R<T>(T v) => ForaDoAr ? Task.FromException<T>(new DeployerException("Deployer inacessível")) : Task.FromResult(v);
 
     public Task<PreparoDoPlugin> PreparoAsync(string id, CancellationToken ct) => R(new PreparoDoPlugin(false, false, null, false, false, null));
-    public Task<bool> ImagemAsync(string id, string versao, CancellationToken ct) => R(versao == "abc1234");
+    public HashSet<string> Publicadas { get; } = ["abc1234"];
+    public Task<bool> ImagemAsync(string id, string versao, CancellationToken ct) => R(Publicadas.Contains(versao));
+
+    public List<string> Preparos { get; } = [];
+    public PreparoFeito Preparo { get; set; } = new([new("papel", Etapas.Feita), new("schema", Etapas.Feita),
+        new("permissoes", Etapas.Feita), new("conexao", Etapas.Feita)], null);
+
+    public Task<PreparoFeito> PrepararAsync(string id, CancellationToken ct)
+    {
+        lock (Preparos) Preparos.Add(id);
+        return R(Preparo);
+    }
     public Task<RecursosDoDeployer> RecursosAsync(CancellationToken ct) => R(new RecursosDoDeployer(1967, 200, [new("notas", 45, 256)], 17, 60));
 }
 
@@ -63,6 +92,8 @@ public class FabricaDoPainel : TasksApiFactory, IAsyncLifetime
     public readonly GithubFalso Github = new();
     public readonly DeployerDoPainelFalso Deployer = new();
     private readonly string _pasta = Directory.CreateTempSubdirectory("painel").FullName;
+    /// <summary>Onde estão o plugins.lock e o estado.json deste host (os testes das operações mudam os dois).</summary>
+    public string Pasta => _pasta;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -89,14 +120,21 @@ public class FabricaDoPainel : TasksApiFactory, IAsyncLifetime
         });
     }
 
+    /// <summary>Um login por e-mail: o limitador de /api/auth derruba a classe se cada teste entrar de novo.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _tokens = new();
+
     public async Task<HttpClient> Entrar(string email)
     {
         var c = CreateClient();
-        var corpo = new { email, password = "Sup3rSecret!" };
-        var r = await c.PostAsJsonAsync("/api/auth/register", corpo);
-        if (!r.IsSuccessStatusCode) r = await c.PostAsJsonAsync("/api/auth/login", corpo);
-        var j = await r.Content.ReadFromJsonAsync<JsonElement>();
-        c.DefaultRequestHeaders.Authorization = new("Bearer", j.GetProperty("accessToken").GetString());
+        if (!_tokens.TryGetValue(email, out var token))
+        {
+            var corpo = new { email, password = "Sup3rSecret!" };
+            var r = await c.PostAsJsonAsync("/api/auth/register", corpo);
+            if (!r.IsSuccessStatusCode) r = await c.PostAsJsonAsync("/api/auth/login", corpo);
+            var j = await r.Content.ReadFromJsonAsync<JsonElement>();
+            token = _tokens.GetOrAdd(email, j.GetProperty("accessToken").GetString()!);
+        }
+        c.DefaultRequestHeaders.Authorization = new("Bearer", token);
         return c;
     }
 
@@ -174,7 +212,10 @@ public class PainelAcessoTests(FabricaDoPainel f) : IClassFixture<FabricaDoPaine
     }
 
     [Fact]
-    public void Nesta_entrega_so_ha_leitura() => Assert.All(Rotas(), r => Assert.Equal("GET", r.Metodo));
+    public void So_revisar_e_executar_escrevem() =>
+        // Entregas 2 e 3: as únicas rotas que não são GET são as do contrato; nenhuma recebe imagem, caminho ou SQL.
+        Assert.Equal(["/api/painel/plugins/notas/executar", "/api/painel/plugins/notas/revisar"],
+            Rotas().Where(r => r.Metodo != "GET").Select(r => r.Rota).Order().ToList());
 }
 
 /// <summary>Spec 040 (T012): a lista junta as fontes e sobrevive a cada uma fora do ar.</summary>

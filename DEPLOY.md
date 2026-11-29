@@ -519,6 +519,30 @@ rodar `postgres-hub.sh permissoes` (antes de ligar: as tabelas do agente apontam
 `agente.env`; num PR do núcleo, a linha `agente: ghcr.io/victorsouzadev/hub-agente@<commit curto>` no `plugins.lock`.
 Conferir pelo quickstart da spec 039.
 
+## Painel de plug-ins (spec 040)
+
+Tela `/plugins` do núcleo, só para os e-mails de `HUB_ADMINISTRADORES`: mostra o que está no ar e o que falta em cada
+ferramenta, e pede **pôr no ar**, **atualizar**, **voltar**, **desligar** e **religar**. Cada ação passa por uma revisão
+(passos, a linha do `plugins.lock` antes e depois, memória e conexões) e por uma confirmação de uso único. O painel:
+1. prepara o banco pelo deployer, em `por no ar` e `religar` (`POST /plugins/<id>/preparo`: arquivo `banco/<id>` (600),
+   papel, schema e permissões, sem nunca trocar a senha de um papel que já existe);
+2. dispara o `.github/workflows/plugins-lock.yml`, que muda só a linha do id e abre o PR `painel/<operação>`;
+3. espera o **seu merge** no GitHub (o painel não faz merge) e o deploy, e mostra o resultado a cada 10 s.
+
+O caminho manual (`postgres-hub.sh`, `banco/<id>` e o PR à mão, em "Núcleo e plug-ins") continua valendo como reserva.
+
+**Uma vez, pelo dono** (gravações na VPS só com confirmação):
+- no `anotacoes`, Settings → Actions → General: ligar *Allow GitHub Actions to create and approve pull requests* (o
+  workflow só cria o PR; ninguém aprova por ele);
+- token *fine-grained* de disparo: só o repositório `anotacoes`, com *Actions: Read and write* e nada mais. Na VPS,
+  `read -rs PAINEL_GITHUB_DISPARO` e grave no `.env`, com a validade em `PAINEL_GITHUB_DISPARO_VALIDADE` (`aaaa-mm-dd`);
+- o de leitura (`PAINEL_GITHUB_LEITURA`, *Contents* e *Actions* de leitura em todos os repositórios) é o da entrega 1;
+- recrie o `api` (`docker compose ... up -d api`) para ele ler o `.env` novo.
+
+Sem o token de disparo, a lista funciona e os botões dizem o que falta. Um teste (`scripts/tests/test_plugins_lock.py`)
+falha se aparecer outro workflow com gatilho manual além de `ci.yml`, `pacotes.yml` e `plugins-lock.yml`, porque o token
+de disparo alcança todos eles.
+
 ## Núcleo e plug-ins (specs 029 a 032)
 
 **Login (030).** O núcleo assina os tokens com ES256. As chaves ficam em `data/core/chaves/` (`<kid>.pem`, `jwks.json`,

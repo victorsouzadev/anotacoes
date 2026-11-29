@@ -5,6 +5,8 @@ on:
     branches: [main]
   push:
     branches-ignore: [main]
+  # Spec 040: o PR aberto pelo plugins-lock.yml não dispara a CI sozinho; o workflow chama esta na branch dele.
+  workflow_dispatch:
 
 jobs:
   backend-build:
@@ -57,6 +59,7 @@ jobs:
       - run: sh scripts/tests/limpeza.test.sh
       - run: sh scripts/tests/tetos.test.sh
       # Vigia do servidor (spec 041): Python 3 só com a biblioteca padrão.
+      # Vigia (spec 041) e plugins-lock.py com os gatilhos manuais permitidos (spec 040).
       - run: python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
       - run: sh scripts/carga-sqlite.sh "" 100
 
@@ -120,6 +123,17 @@ jobs:
   # Ferramenta "Publicar": o serviço que cria os containers dos apps.
   deployer-build:
     runs-on: ubuntu-latest
+    # Spec 040: o preparo do banco dos plug-ins é testado contra um Postgres de verdade.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: teste
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HUB_PG_TESTE: Host=localhost;Port=5432;Username=postgres;Password=teste;Database=postgres
     defaults:
       run:
         working-directory: deployer

@@ -37,7 +37,38 @@ public static class PainelPluginsEndpoints
             try { return await lista.Versoes(id, ct) is { } v ? Results.Ok(v) : Results.NotFound(); }
             catch (Exception e) when (e is GithubException or DeployerException) { return Results.Json(new { falta = e.Message }, statusCode: 503); }
         });
+
+        // Entregas 2 e 3 (US2 e US3): revisar não grava; executar só aceita o código da revisão.
+        g.MapPost("/{id}/revisar", async (string id, PedidoDeRevisao? corpo, HttpContext http, OperacoesDoPainel ops, CancellationToken ct) =>
+        {
+            try { return Results.Ok(await ops.Revisar(http.User.UserId()!, id, corpo?.Acao, corpo?.Versao, ct)); }
+            catch (RecusaDoPainel r) { return Results.Json(r.Corpo, statusCode: r.Status); }
+        });
+
+        g.MapPost("/{id}/executar", async (string id, PedidoDeExecucao? corpo, HttpContext http, OperacoesDoPainel ops, CancellationToken ct) =>
+        {
+            try
+            {
+                var op = await ops.Executar(http.User.UserId()!, id, corpo?.Confirmacao, corpo?.ConfirmaCongelado ?? false, ct);
+                return Results.Accepted($"/api/painel/plugins/operacoes/{op.Id}", op);
+            }
+            catch (RecusaDoPainel r) { return Results.Json(r.Corpo, statusCode: r.Status); }
+        });
+
+        g.MapGet("/operacoes", async (string? id, int? limite, OperacoesDoPainel ops, CancellationToken ct) =>
+            id is { Length: > 0 } && !RegrasDoManifesto.IdPermitido(id)
+                ? Results.Ok(Array.Empty<OperacaoNaTela>())
+                : Results.Ok(await ops.Listar(id, limite ?? 20, ct)));
+
+        g.MapGet("/operacoes/{op}", async (string op, OperacoesDoPainel ops, CancellationToken ct) =>
+            await ops.Obter(op, ct) is { } o ? Results.Ok(o) : Results.NotFound());
     }
+
+    /// <summary>Só a ação e a versão: nunca imagem, caminho, SQL ou texto livre.</summary>
+    public record PedidoDeRevisao(string? Acao, string? Versao);
+
+    /// <summary>Só o código da revisão (e a segunda confirmação do congelado).</summary>
+    public record PedidoDeExecucao(string? Confirmacao, bool? ConfirmaCongelado);
 
     private static async Task<bool> Administra(HttpContext http, AppDbContext db, PainelOptions o)
     {

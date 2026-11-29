@@ -232,7 +232,10 @@ ferramenta nova (repositório `hub-<id>` e PR), com a skill `plugin-hub`. A IA v
 ## Painel de plug-ins (040)
 
 Pedido em 2026-11-24: uma interface para pôr no ar, atualizar, voltar e desligar plug-ins, sem dar poder à IA e com o
-merge no GitHub como trava final. Status: **entrega 1 (só leitura) no ar** desde 2026-11-28 (PR 123); faltam a T015, que depende do token de leitura do dono, e as entregas 2 e 3.
+merge no GitHub como trava final. Status: **entrega 1 (só leitura) no ar** desde 2026-11-28 (PR 123). As entregas 2 e 3
+(preparo do banco, `plugins-lock.yml`, revisar, executar, acompanhar e as cinco ações) estão no código desde 2026-11-29;
+faltam as tarefas do dono: T027 (opção do Actions, token de disparo e um plug-in de teste), T031 e T034 (a T015 foi
+feita em 2026-11-28 e está registrada no PR 130).
 
 | # | Feature | Depende de | Artefatos |
 |---|---|---|---|

@@ -15,6 +15,9 @@ public record CommitDoPlugin(string Versao, string Mensagem, DateTime? Data);
 /// <param name="Estado"><c>feita</c>, <c>pendente</c> ou <c>falhou</c>.</param>
 public record CiDoCommit(string Estado);
 
+/// <summary>PR do núcleo aberto pelo <c>plugins-lock.yml</c> para uma operação do painel.</summary>
+public record PrDoPainel(int Numero, bool Aberto, bool Mesclado);
+
 /// <summary>Leituras do GitHub para o painel (spec 040, contracts/workflow.md).</summary>
 public interface IGithubDoPainel
 {
@@ -26,6 +29,15 @@ public interface IGithubDoPainel
     Task<Dictionary<string, CiDoCommit>> CiAsync(string id, CancellationToken ct);
     /// <summary><c>plugin.json</c> do commit; nulo quando não existe.</summary>
     Task<string?> ManifestoAsync(string id, string versao, CancellationToken ct);
+
+    /// <summary>Há token de disparo (o único que chama o <c>plugins-lock.yml</c>).</summary>
+    bool PodeDisparar { get; }
+    /// <summary>Um <c>dispatches</c> do <c>plugins-lock.yml</c> na <c>main</c> do núcleo (contracts/workflow.md).</summary>
+    Task DispararAsync(string operacao, string id, string acao, string? versao, string? versaoAntes, CancellationToken ct);
+    /// <summary>O PR da branch <c>painel/&lt;operacao&gt;</c>; nulo enquanto não existe.</summary>
+    Task<PrDoPainel?> PrDaOperacaoAsync(string operacao, CancellationToken ct);
+    /// <summary>Número de um PR aberto do plug-in (linha <c>plugin: &lt;id&gt;</c> no corpo); nulo se não há.</summary>
+    Task<int?> PrAbertoDoPluginAsync(string id, CancellationToken ct);
 }
 
 public partial class GithubDoPainel(HttpClient http, IOptions<PainelOptions> opcoes) : IGithubDoPainel
@@ -35,8 +47,27 @@ public partial class GithubDoPainel(HttpClient http, IOptions<PainelOptions> opc
     private readonly PainelOptions _o = opcoes.Value;
 
     [GeneratedRegex(@"\A[0-9a-f]{7,40}\z")] private static partial Regex Commit();
+    [GeneratedRegex(@"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z")] private static partial Regex Uuid();
 
     public bool Ligado => !string.IsNullOrWhiteSpace(_o.GithubLeitura);
+    public bool PodeDisparar => !string.IsNullOrWhiteSpace(_o.GithubDisparo);
+
+    /// <summary>
+    /// As únicas chamadas ao repositório do núcleo: ler os PRs (repositório público, com o token de leitura) e um POST,
+    /// o <c>dispatches</c> do <c>plugins-lock.yml</c>. Qualquer outra é recusada antes de sair da VPS.
+    /// </summary>
+    public static bool UrlDoNucleoPermitida(HttpMethod metodo, Uri u, string dono, string repositorio)
+    {
+        if (u.Scheme != "https" || u.Host != "api.github.com" || !u.IsDefaultPort || u.UserInfo.Length > 0) return false;
+        var raiz = $"/repos/{dono}/{repositorio}/";
+        if (!u.AbsolutePath.StartsWith(raiz, StringComparison.Ordinal)) return false;
+        var resto = u.PathAndQuery[raiz.Length..];
+        if (metodo == HttpMethod.Post) return resto == "actions/workflows/plugins-lock.yml/dispatches";
+        if (metodo != HttpMethod.Get) return false;
+        if (resto == "pulls?state=open&per_page=100") return true;
+        var m = Regex.Match(resto, @"\Apulls\?state=all&head=(?<d>[^:&]+):painel/(?<op>[0-9a-f-]{36})&per_page=5\z");
+        return m.Success && m.Groups["d"].Value == dono && Uuid().IsMatch(m.Groups["op"].Value);
+    }
 
     /// <summary>As únicas leituras permitidas. Qualquer outra URL é recusada antes de sair da VPS.</summary>
     public static bool UrlPermitida(Uri u, string dono)
@@ -105,6 +136,71 @@ public partial class GithubDoPainel(HttpClient http, IOptions<PainelOptions> opc
         if (r.StatusCode == HttpStatusCode.NotFound) return null;
         Conferir(r);
         return await Corpo(r, ct);
+    }
+
+    public async Task DispararAsync(string operacao, string id, string acao, string? versao, string? versaoAntes, CancellationToken ct)
+    {
+        if (!PodeDisparar) throw new GithubException("Falta o token de disparo.");
+        if (!Uuid().IsMatch(operacao) || !RegrasDoManifesto.IdPermitido(id) || acao is not ("ligar" or "versao" or "desligar")
+            || versao is not null && !Regex.IsMatch(versao, @"\A[0-9a-f]{7}\z") || versaoAntes is not null && !Regex.IsMatch(versaoAntes, @"\A[0-9a-f]{7}\z"))
+            throw new GithubException("Pedido recusado.");
+        var corpo = JsonSerializer.Serialize(new
+        {
+            @ref = "main",
+            inputs = new Dictionary<string, string>
+            {
+                ["operacao"] = operacao, ["id"] = id, ["acao"] = acao, ["versao"] = versao ?? "", ["versao_antes"] = versaoAntes ?? "",
+            },
+        });
+        using var r = await Enviar(HttpMethod.Post, $"/repos/{_o.Dono}/{_o.RepositorioNucleo}/actions/workflows/plugins-lock.yml/dispatches",
+            _o.GithubDisparo, corpo, ct);
+        if (r.StatusCode == HttpStatusCode.Unauthorized) throw new GithubException("O GitHub recusou o token de disparo.");
+        if (r.StatusCode == HttpStatusCode.Forbidden || r.StatusCode == HttpStatusCode.NotFound)
+            throw new GithubException("O token de disparo não alcança o plugins-lock.yml (Actions: leitura e escrita no núcleo).");
+        if (!r.IsSuccessStatusCode) throw new GithubException($"O GitHub respondeu {(int)r.StatusCode} ao disparo.");
+    }
+
+    public async Task<PrDoPainel?> PrDaOperacaoAsync(string operacao, CancellationToken ct)
+    {
+        if (!Uuid().IsMatch(operacao)) throw new GithubException("operação inválida");
+        var j = await JsonDoNucleo($"/repos/{_o.Dono}/{_o.RepositorioNucleo}/pulls?state=all&head={_o.Dono}:painel/{operacao}&per_page=5", ct);
+        foreach (var pr in j.EnumerateArray())
+        {
+            var mesclado = pr.TryGetProperty("merged_at", out var m) && m.ValueKind == JsonValueKind.String;
+            return new PrDoPainel(pr.GetProperty("number").GetInt32(), Texto(pr, "state") == "open", mesclado);
+        }
+        return null;
+    }
+
+    public async Task<int?> PrAbertoDoPluginAsync(string id, CancellationToken ct)
+    {
+        var j = await JsonDoNucleo($"/repos/{_o.Dono}/{_o.RepositorioNucleo}/pulls?state=open&per_page=100", ct);
+        foreach (var pr in j.EnumerateArray())
+            if (Texto(pr, "body").Split('\n').Any(l => l.Trim() == "plugin: " + id)) return pr.GetProperty("number").GetInt32();
+        return null;
+    }
+
+    private async Task<JsonElement> JsonDoNucleo(string caminho, CancellationToken ct)
+    {
+        if (!Ligado) throw new GithubException("Falta o token de leitura.");
+        using var r = await Enviar(HttpMethod.Get, caminho, _o.GithubLeitura, null, ct);
+        Conferir(r);
+        try { return JsonDocument.Parse(await Corpo(r, ct)).RootElement; }
+        catch (JsonException) { throw new GithubException("O GitHub respondeu algo ilegível."); }
+    }
+
+    private async Task<HttpResponseMessage> Enviar(HttpMethod metodo, string caminho, string token, string? corpo, CancellationToken ct)
+    {
+        if (!Uri.TryCreate(Base + caminho, UriKind.Absolute, out var url) || !UrlDoNucleoPermitida(metodo, url, _o.Dono, _o.RepositorioNucleo))
+            throw new GithubException("Destino recusado.");
+        var req = new HttpRequestMessage(metodo, url);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Trim());
+        req.Headers.UserAgent.ParseAdd("hub-painel");
+        req.Headers.Accept.ParseAdd("application/vnd.github+json");
+        if (corpo is not null) req.Content = new StringContent(corpo, System.Text.Encoding.UTF8, "application/json");
+        try { return await http.SendAsync(req, ct); }
+        catch (HttpRequestException) { throw new GithubException("O GitHub não respondeu."); }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { throw new GithubException("O GitHub não respondeu a tempo."); }
     }
 
     private static string Texto(JsonElement e, string campo) =>
