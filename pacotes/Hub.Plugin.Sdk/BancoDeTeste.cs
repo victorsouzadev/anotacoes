@@ -30,6 +30,43 @@ public sealed class BancoDeTeste : IDisposable
         return Conexao;
     }
 
+    /// <summary>
+    /// Cria o banco com a tabela <c>users</c> só com o <c>Id</c>, como o plug-in a vê no hub (lá ela é do núcleo, pelo
+    /// <c>search_path</c>): o bastante para as chaves estrangeiras de <see cref="Dados.ReferenciarUsuarios"/>.
+    /// </summary>
+    public string CriarComUsuarios()
+    {
+        var c = Criar();
+        Executar("CREATE TABLE IF NOT EXISTS users (\"Id\" text NOT NULL PRIMARY KEY)");
+        return c;
+    }
+
+    /// <summary>Apaga o banco quando o processo dos testes termina (para uma fábrica estática, que nunca é descartada).</summary>
+    public BancoDeTeste ApagarAoSair()
+    {
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { Dispose(); } catch (NpgsqlException) { } };
+        return this;
+    }
+
+    /// <summary>Usuário novo em <c>users</c> (a de <see cref="CriarComUsuarios"/>), com o id devolvido.</summary>
+    public string NovoUsuario()
+    {
+        var id = Guid.NewGuid().ToString();
+        Executar("INSERT INTO users (\"Id\") VALUES (@p0)", id);
+        return id;
+    }
+
+    /// <summary>Roda um comando com parâmetros <c>@p0</c>, <c>@p1</c>... e devolve as linhas afetadas.</summary>
+    public int Executar(string sql, params object?[] parametros)
+    {
+        using var c = new NpgsqlConnection(Criar());
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        for (var i = 0; i < parametros.Length; i++) cmd.Parameters.AddWithValue("p" + i, parametros[i] ?? DBNull.Value);
+        return cmd.ExecuteNonQuery();
+    }
+
     public object? Escalar(string sql)
     {
         using var c = new NpgsqlConnection(Criar());

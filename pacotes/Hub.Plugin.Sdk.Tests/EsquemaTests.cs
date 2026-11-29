@@ -192,3 +192,24 @@ public class ProvedorDoHubTests
         Assert.Contains("Postgres", e.Message);
     }
 }
+
+public class BancoDeTesteTests
+{
+    [Fact]
+    public void Cria_com_users_grava_usuario_e_apaga_no_fim()
+    {
+        string nome;
+        using (var b = new BancoDeTeste())
+        {
+            b.CriarComUsuarios();
+            var id = b.NovoUsuario();
+            Assert.Equal(id, b.Escalar("SELECT \"Id\" FROM users"));
+            nome = new NpgsqlConnectionStringBuilder(b.Conexao).Database!;
+        }
+        using var c = new NpgsqlConnection(BancoDeTeste.Servidor);
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = $"SELECT count(*) FROM pg_database WHERE datname = '{nome}'";
+        Assert.Equal(0L, cmd.ExecuteScalar());
+    }
+}
