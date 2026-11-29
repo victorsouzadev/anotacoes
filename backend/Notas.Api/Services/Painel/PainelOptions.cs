@@ -13,6 +13,9 @@ public class PainelOptions
     /// <summary>Dono dos repositórios <c>hub-&lt;id&gt;</c> e do núcleo.</summary>
     public string Dono { get; set; } = "victorsouzadev";
 
+    /// <summary>Repositório do núcleo, onde mora o <c>plugins-lock.yml</c> e o PR é aberto.</summary>
+    public string RepositorioNucleo { get; set; } = "anotacoes";
+
     public string GithubLeitura { get; set; } = "";
     public string GithubDisparo { get; set; } = "";
 

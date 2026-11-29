@@ -69,7 +69,9 @@ essas ferramentas sem quebrar o contrato.
 4. SDK: `sh scripts/baixar-sdk.sh`, que baixa da Release `sdk-v<versão>` para `pacotes-locais/` (o `nuget.config` do
    repositório aponta para lá). Depois rode `dotnet test`.
 5. A CI do plug-in testa, sobe o container e publica `ghcr.io/victorsouzadev/hub-<id>:<commit>`.
-6. VPS, sempre com confirmação do usuário:
+6. Caminho normal: no hub, `/plugins` → **Pôr no ar** (spec 040). O painel prepara o banco pelo deployer e abre o PR do
+   `plugins.lock`; o usuário faz o merge. O caminho manual abaixo é a reserva (painel fora do ar, sem token de disparo).
+   VPS, sempre com confirmação do usuário:
    - inclua o id em `PG_PLUGINS` e gere `PG_SENHA_<ID>` em `/root/.config/notas-pg.env`;
    - rode `scripts/postgres-hub.sh papeis`;
    - grave `data/plugins/banco/<id>` (modo 600, `Host=notas-postgres;Database=hub;Username=<id>;Password=...;Maximum Pool Size=5`).

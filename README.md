@@ -721,7 +721,8 @@ emenda do tracejado — puro e testado em `decalque.spec.ts`), `decalque-tipo.ts
 ou `toppers.ts` registrado em `catalogo.ts`.
 
 Ferramenta nova é um plug-in (specs 029 a 032): um repositório próprio criado do `hub-modelo`, com o
-`Hub.Plugin.Sdk` e o `@grafite/ui`, e uma linha no `plugins.lock`. O banco é o `hub` no Postgres (spec 038):
+`Hub.Plugin.Sdk` e o `@grafite/ui`, e uma linha no `plugins.lock`, que o painel `/plugins` (spec 040) pede num PR, com o
+merge do dono. O banco é o `hub` no Postgres (spec 038):
 cada plug-in tem schema e papel próprios, e o `Esquema.Garantir` do SDK cria e completa as tabelas ao subir, sem
 migrações. O deployer passa a conexão em `HUB_BANCO`, lida de `data/plugins/banco/<id>`. O núcleo (`backend/`, `frontend/`) fica com login, hub, Configurações e o que ainda não foi extraído.
 

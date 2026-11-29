@@ -116,4 +116,49 @@ public class GithubDoPainelTests
         await Assert.ThrowsAsync<GithubException>(() => g.IdsAsync(default));
         Assert.Empty(h.Pedidos);
     }
+
+    // Entregas 2 e 3: só os PRs do núcleo (leitura) e um único POST, o dispatches do plugins-lock.yml.
+    [Theory]
+    [InlineData("GET", "https://api.github.com/repos/victorsouzadev/anotacoes/pulls?state=open&per_page=100", true)]
+    [InlineData("GET", "https://api.github.com/repos/victorsouzadev/anotacoes/pulls?state=all&head=victorsouzadev:painel/6b1f0c1e-0000-4000-8000-000000000001&per_page=5", true)]
+    [InlineData("POST", "https://api.github.com/repos/victorsouzadev/anotacoes/actions/workflows/plugins-lock.yml/dispatches", true)]
+    [InlineData("POST", "https://api.github.com/repos/victorsouzadev/anotacoes/actions/workflows/deploy.yml/dispatches", false)]
+    [InlineData("POST", "https://api.github.com/repos/victorsouzadev/anotacoes/pulls", false)]
+    [InlineData("PUT", "https://api.github.com/repos/victorsouzadev/anotacoes/pulls/1/merge", false)]
+    [InlineData("GET", "https://api.github.com/repos/victorsouzadev/anotacoes/pulls?state=all&head=outro:painel/6b1f0c1e-0000-4000-8000-000000000001&per_page=5", false)]
+    [InlineData("GET", "https://api.github.com/repos/victorsouzadev/anotacoes/contents/.env", false)]
+    [InlineData("POST", "https://api.github.com/repos/victorsouzadev/hub-dieta/actions/workflows/plugins-lock.yml/dispatches", false)]
+    public void Nucleo_so_nos_destinos_do_contrato(string metodo, string url, bool vale) =>
+        Assert.Equal(vale, GithubDoPainel.UrlDoNucleoPermitida(new HttpMethod(metodo), new Uri(url), "victorsouzadev", "anotacoes"));
+
+    [Fact]
+    public async Task Disparo_usa_so_o_token_de_disparo_e_manda_so_as_entradas_do_contrato()
+    {
+        var h = new Falso(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        var g = new GithubDoPainel(new HttpClient(h), Options.Create(new PainelOptions { GithubLeitura = Token, GithubDisparo = "github_pat_disparo" }));
+        await g.DispararAsync("6b1f0c1e-0000-4000-8000-000000000001", "dieta", "versao", "abc1234", "1111111", default);
+        var p = Assert.Single(h.Pedidos);
+        Assert.Equal(HttpMethod.Post, p.Method);
+        Assert.Equal("github_pat_disparo", p.Headers.Authorization!.Parameter);
+        var corpo = await p.Content!.ReadAsStringAsync();
+        Assert.Contains("\"ref\":\"main\"", corpo);
+        Assert.Contains("\"versao_antes\":\"1111111\"", corpo);
+
+        // Entradas fora do contrato não saem da VPS.
+        await Assert.ThrowsAsync<GithubException>(() => g.DispararAsync("nao-e-uuid", "dieta", "versao", "abc1234", null, default));
+        await Assert.ThrowsAsync<GithubException>(() => g.DispararAsync("6b1f0c1e-0000-4000-8000-000000000001", "dieta", "apagar", null, null, default));
+        await Assert.ThrowsAsync<GithubException>(() => g.DispararAsync("6b1f0c1e-0000-4000-8000-000000000001", "postgres", "ligar", "abc1234", null, default));
+        Assert.Single(h.Pedidos);
+    }
+
+    [Fact]
+    public async Task Pr_da_operacao_e_pr_aberto_do_plugin()
+    {
+        var (g, _) = Criar(c => c.Contains("state=all")
+            ? (HttpStatusCode.OK, """[{"number":12,"state":"closed","merged_at":"2026-11-29T10:00:00Z"}]""")
+            : (HttpStatusCode.OK, """[{"number":3,"body":"x\nplugin: outro"},{"number":9,"body":"Pedido\r\nplugin: dieta\r\n"}]"""));
+        Assert.Equal(new PrDoPainel(12, false, true), await g.PrDaOperacaoAsync("6b1f0c1e-0000-4000-8000-000000000001", default));
+        Assert.Equal(9, await g.PrAbertoDoPluginAsync("dieta", default));
+        Assert.Null(await g.PrAbertoDoPluginAsync("notas", default));
+    }
 }

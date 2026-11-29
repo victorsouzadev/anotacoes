@@ -131,6 +131,9 @@ public static class NotasApp
         builder.Services.AddHttpClient<Notas.Api.Services.Painel.IDeployerDoPainel, Notas.Api.Services.Painel.DeployerDoPainelHttp>(
             c => c.Timeout = TimeSpan.FromSeconds(10));
         builder.Services.AddScoped<Notas.Api.Services.Painel.ListaDoPainel>();
+        // Entregas 2 e 3 do painel: confirmações de uso único (em memória) e as operações.
+        builder.Services.AddSingleton<Notas.Api.Services.Painel.Confirmacoes>();
+        builder.Services.AddScoped<Notas.Api.Services.Painel.OperacoesDoPainel>();
         builder.Services.AddHttpClient<IVerificadorSaude, VerificadorSaudeHttp>(c => c.Timeout = TimeSpan.FromSeconds(5));
 
         builder.Services.AddSingleton<IProtetorDeSegredos, ProtetorDeSegredos>();

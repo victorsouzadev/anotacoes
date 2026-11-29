@@ -36,6 +36,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Notas.Api.Services.Plugins.PluginEstado> PluginsEstado => Set<Notas.Api.Services.Plugins.PluginEstado>();
+    public DbSet<OperacaoDoPainel> OperacoesDoPainel => Set<OperacaoDoPainel>();
     public DbSet<Notas.Api.Services.Auth.OAuthCliente> OAuthClientes => Set<Notas.Api.Services.Auth.OAuthCliente>();
     public DbSet<Notas.Api.Services.Auth.OAuthPedido> OAuthPedidos => Set<Notas.Api.Services.Auth.OAuthPedido>();
     public DbSet<Notas.Api.Services.Auth.OAuthCodigo> OAuthCodigos => Set<Notas.Api.Services.Auth.OAuthCodigo>();
@@ -67,6 +68,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.ToTable("core_plugins_estado");
             e.HasKey(x => x.Id);
+        });
+        // Painel de plug-ins (spec 040): uma operação aberta por plug-in, entre abas e pedidos juntos.
+        b.Entity<OperacaoDoPainel>(e =>
+        {
+            e.ToTable("core_plugins_operacoes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(36);
+            e.Property(x => x.PluginId).HasMaxLength(31);
+            e.Property(x => x.Acao).HasMaxLength(20);
+            e.Property(x => x.Imagem).HasMaxLength(200);
+            e.Property(x => x.Versao).HasMaxLength(7);
+            e.Property(x => x.VersaoAntes).HasMaxLength(7);
+            e.Property(x => x.Estado).HasMaxLength(20);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.AutorId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.PluginId).IsUnique().HasFilter("\"ConcluidaEm\" IS NULL").HasDatabaseName("IX_core_plugins_operacoes_aberta");
+            e.HasIndex(x => x.CriadaEm);
         });
         // OAuth do núcleo (spec 030).
         // Spec 035: segredos do núcleo já entregues a um plug-in para recifrar (uma vez por linha).

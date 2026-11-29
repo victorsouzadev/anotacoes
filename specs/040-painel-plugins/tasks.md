@@ -36,17 +36,17 @@
 
 **Goal**: preparar o banco e abrir o PR. **Independent Test**: plug-in de teste no ar só pelo painel e um merge.
 
-- [ ] T016 [P] [US2] Escrever os testes do preparo com Postgres real em `deployer/Notas.Deployer.Tests/PreparoDoBancoTests.cs` e o serviço Postgres no job `deployer-build` de `.github/workflows/ci.yml`: as quatro linhas da tabela do R3, interrupção em cada etapa, plug-in ativo sem arquivo, id reservado, dois pedidos juntos, outros papéis iguais (`pg_authid` e permissões) e senha ausente de logs, respostas e log do Postgres.
-- [ ] T017 [US2] Criar `POST /plugins/{id}/preparo` em `deployer/Notas.Deployer/PreparoDoBanco.cs` e `Program.cs`, até o T016 passar.
-- [ ] T018 [P] [US2] Criar `scripts/plugins-lock.py` (ligar, versao, desligar; comentários e finais de linha preservados) e `scripts/tests/test_plugins_lock.py`, rodado no job `scripts` de `.github/workflows/ci.yml`.
-- [ ] T019 [US2] Criar `.github/workflows/plugins-lock.yml` conforme `contracts/workflow.md`, e o gatilho manual em `.github/workflows/ci.yml`.
-- [ ] T020 [US2] Criar em `scripts/tests/test_plugins_lock.py` o teste que falha se surgir outro workflow com gatilho manual além de `ci.yml`, `pacotes.yml` e `plugins-lock.yml`.
-- [ ] T021 [P] [US2] Criar a entidade em `backend/Notas.Api/Data/OperacaoDoPainel.cs` e em `AppDbContext.cs`, com as regras de `data-model.md`: `OperacaoDoPainel.Id`, `OperacaoDoPainel.PluginId` (e o índice único parcial), `OperacaoDoPainel.Acao`, `OperacaoDoPainel.Imagem`, `OperacaoDoPainel.Versao`, `OperacaoDoPainel.VersaoAntes`, `OperacaoDoPainel.AutorId`, `OperacaoDoPainel.Estado`, `OperacaoDoPainel.Etapas`, `OperacaoDoPainel.PrNumero`, `OperacaoDoPainel.ConcluidaEm`. Teste em `backend/Notas.Api.Tests/EsquemaNucleoTests.cs`, inclusive num banco que já existe.
-- [ ] T022 [US2] Criar as transições (função pura) e o serviço em `backend/Notas.Api/Services/Painel/OperacoesDoPainel.cs`, com teste em `backend/Notas.Api.Tests/OperacoesDoPainelTests.cs`: cada estado, prazos, PR fechado, núcleo reiniciado no meio.
-- [ ] T023 [US2] Criar `revisar` e a confirmação de uso único (`ConfirmacaoDoPainel` de `data-model.md`) em `backend/Notas.Api/Services/Painel/Confirmacoes.cs` e nos endpoints, com os códigos 409, 410, 422 e 503 do contrato.
-- [ ] T024 [US2] Criar `executar`, `operacoes` e `operacoes/{op}` nos endpoints: preparo no deployer, disparo do workflow e leitura do PR. Teste em `backend/Notas.Api.Tests/PainelOperacoesTests.cs`, com duas abas juntas e nenhuma gravação quando a regra falha.
-- [ ] T025 [US2] Pôr na tela `frontend/src/app/features/plugins/` a revisão, a confirmação, o acompanhamento (a cada 10 s) e o histórico, com testes do frontend. Avisar quando a ferramenta precisa de configuração própria.
-- [ ] T026 [US2] Teste de vazamento (SC-004) em `backend/Notas.Api.Tests/PainelSegredosTests.cs`: tokens e senha fora de respostas, logs, histórico e entradas do workflow.
+- [X] T016 [P] [US2] Escrever os testes do preparo com Postgres real em `deployer/Notas.Deployer.Tests/PreparoDoBancoTests.cs` e o serviço Postgres no job `deployer-build` de `.github/workflows/ci.yml`: as quatro linhas da tabela do R3, interrupção em cada etapa, plug-in ativo sem arquivo, id reservado, dois pedidos juntos, outros papéis iguais (`pg_authid` e permissões) e senha ausente de logs, respostas e log do Postgres.
+- [X] T017 [US2] Criar `POST /plugins/{id}/preparo` em `deployer/Notas.Deployer/PreparoDoBanco.cs` e `Program.cs`, até o T016 passar.
+- [X] T018 [P] [US2] Criar `scripts/plugins-lock.py` (ligar, versao, desligar; comentários e finais de linha preservados) e `scripts/tests/test_plugins_lock.py`, rodado no job `scripts` de `.github/workflows/ci.yml`.
+- [X] T019 [US2] Criar `.github/workflows/plugins-lock.yml` conforme `contracts/workflow.md`, e o gatilho manual em `.github/workflows/ci.yml`.
+- [X] T020 [US2] Criar em `scripts/tests/test_plugins_lock.py` o teste que falha se surgir outro workflow com gatilho manual além de `ci.yml`, `pacotes.yml` e `plugins-lock.yml`.
+- [X] T021 [P] [US2] Criar a entidade em `backend/Notas.Api/Data/OperacaoDoPainel.cs` e em `AppDbContext.cs`, com as regras de `data-model.md`: `OperacaoDoPainel.Id`, `OperacaoDoPainel.PluginId` (e o índice único parcial), `OperacaoDoPainel.Acao`, `OperacaoDoPainel.Imagem`, `OperacaoDoPainel.Versao`, `OperacaoDoPainel.VersaoAntes`, `OperacaoDoPainel.AutorId`, `OperacaoDoPainel.Estado`, `OperacaoDoPainel.Etapas`, `OperacaoDoPainel.PrNumero`, `OperacaoDoPainel.ConcluidaEm`. Teste em `backend/Notas.Api.Tests/EsquemaNucleoTests.cs`, inclusive num banco que já existe.
+- [X] T022 [US2] Criar as transições (função pura) e o serviço em `backend/Notas.Api/Services/Painel/OperacoesDoPainel.cs`, com teste em `backend/Notas.Api.Tests/OperacoesDoPainelTests.cs`: cada estado, prazos, PR fechado, núcleo reiniciado no meio.
+- [X] T023 [US2] Criar `revisar` e a confirmação de uso único (`ConfirmacaoDoPainel` de `data-model.md`) em `backend/Notas.Api/Services/Painel/Confirmacoes.cs` e nos endpoints, com os códigos 409, 410, 422 e 503 do contrato.
+- [X] T024 [US2] Criar `executar`, `operacoes` e `operacoes/{op}` nos endpoints: preparo no deployer, disparo do workflow e leitura do PR. Teste em `backend/Notas.Api.Tests/PainelOperacoesTests.cs`, com duas abas juntas e nenhuma gravação quando a regra falha.
+- [X] T025 [US2] Pôr na tela `frontend/src/app/features/plugins/` a revisão, a confirmação, o acompanhamento (a cada 10 s) e o histórico, com testes do frontend. Avisar quando a ferramenta precisa de configuração própria.
+- [X] T026 [US2] Teste de vazamento (SC-004) em `backend/Notas.Api.Tests/PainelSegredosTests.cs`: tokens e senha fora de respostas, logs, histórico e entradas do workflow.
 - [ ] T027 [US2] [dono] Entrega 2: PR da US2; ligar a opção do Actions; token de disparo; pôr no ar um plug-in de teste (cenários 3 a 6, 8, 10 e 11). Grava na VPS: só com confirmação.
 
 **Checkpoint**: uma ferramenta nova vai ao ar sem comando na VPS.
@@ -55,15 +55,15 @@
 
 **Goal**: as outras ações pelo mesmo caminho. **Independent Test**: trocar a versão, voltar e desligar o plug-in de teste, com os dados intactos.
 
-- [ ] T028 [US3] Aceitar `atualizar`, `voltar`, `desligar` e `religar` em `OperacoesDoPainel.cs` e nos endpoints, com a segunda confirmação do congelado. Teste em `backend/Notas.Api.Tests/PainelOperacoesTests.cs`.
-- [ ] T029 [P] [US3] Cobrir em `scripts/tests/test_plugins_lock.py` a troca com `versao_antes` diferente, desligar e religar, sempre com uma linha só.
-- [ ] T030 [US3] Pôr na tela a escolha da versão e os botões das quatro ações em `frontend/src/app/features/plugins/`, com testes.
+- [X] T028 [US3] Aceitar `atualizar`, `voltar`, `desligar` e `religar` em `OperacoesDoPainel.cs` e nos endpoints, com a segunda confirmação do congelado. Teste em `backend/Notas.Api.Tests/PainelOperacoesTests.cs`.
+- [X] T029 [P] [US3] Cobrir em `scripts/tests/test_plugins_lock.py` a troca com `versao_antes` diferente, desligar e religar, sempre com uma linha só.
+- [X] T030 [US3] Pôr na tela a escolha da versão e os botões das quatro ações em `frontend/src/app/features/plugins/`, com testes.
 - [ ] T031 [US3] [dono] Entrega 3: PR da US3 e cenário 7, conferindo que tabelas, arquivos e conexão continuam.
 
 ## Phase 6: Polish
 
-- [ ] T032 [P] Atualizar `README.md`, `DEPLOY.md` e `.claude/skills/plugin-hub/SKILL.md` (o painel como caminho normal, o manual como reserva).
-- [ ] T033 [P] Atualizar `specs/README.md` e registrar os resultados e as ressalvas neste arquivo.
+- [X] T032 [P] Atualizar `README.md`, `DEPLOY.md` e `.claude/skills/plugin-hub/SKILL.md` (o painel como caminho normal, o manual como reserva).
+- [X] T033 [P] Atualizar `specs/README.md` e registrar os resultados e as ressalvas neste arquivo.
 - [ ] T034 [dono] Recomendar a proteção da `main` e a limpeza do plug-in de teste; só fazer com confirmação.
 
 ## Dependencies
@@ -107,3 +107,21 @@ Três entregas, cada uma com PR próprio e parada para o dono. A entrega 1 (MVP)
   leitura; vence em 2027-11-27) e `HUB_ADMINISTRADORES` no `.env` da VPS, API recriada na mesma versão. Cenário 1: os 10
   plug-ins "no ar" em 5,8 s (o GitHub respondeu 200 em 1,8 s). Cenário 9: sem token de disparo a lista funciona (os
   botões chegam na entrega 2). Cenário 2 (outra conta, 403) ficou com os testes automáticos: não há outra conta para entrar.
+
+## Resultados (2026-11-29)
+
+- **Entregas 2 e 3 no código** (PR da branch `painel-entrega-2`):
+  - deployer: `POST /plugins/{id}/preparo`, com 11 testes contra Postgres de verdade. O job `deployer-build` ganhou o
+    serviço `postgres:17-alpine`;
+  - `scripts/plugins-lock.py`, `.github/workflows/plugins-lock.yml` e o gatilho manual do `ci.yml`, com 14 testes (as
+    três ações, `versao_antes`, CRLF, uma linha só e a lista fechada de gatilhos manuais);
+  - núcleo: `core_plugins_operacoes`, as transições (função pura), as confirmações de uso único, `revisar`, `executar` e
+    `operacoes`. São 318 testes, em SQLite e Postgres, normal e invariante: duas abas, registro que mudou, PR fechado,
+    núcleo reiniciado no meio, congelado e vazamento de segredos;
+  - tela: ações por situação, revisão com as linhas do registro, confirmação, acompanhamento a cada 10 s e histórico.
+- **Ressalvas**:
+  - o workflow `plugins-lock.yml` não foi rodado de verdade: ele só pode rodar na `main`, com a opção do Actions ligada
+    (T027);
+  - a tela foi conferida pelo build e pelos testes do serviço, não num navegador com dados reais;
+  - o "registro do Postgres" de T016 é conferido pelo SQL que vai ao `psql`: a sessão começa com `log_statement = 'none'`,
+    e a senha aparece só no `CREATE ROLE`.
