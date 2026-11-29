@@ -73,6 +73,8 @@ public static class NotasApp
         builder.Services.AddDbContext<AppDbContext>((sp, o) => (postgres ? o.UseNpgsql(connectionString) : o.UseSqlite(connectionString))
             .AddInterceptors(sp.GetRequiredService<SeloInterceptor>()));
         builder.Services.AddSingleton<TokenService>();
+        builder.Services.AddScoped<Notas.Api.Services.Auth.Aparelhos>(sp => new(
+            sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<ChavesDeAssinatura>()));
         builder.Services.AddScoped<Notas.Api.Services.Auth.OAuthDoNucleo>(sp => new(
             sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<TokenService>(), sp.GetRequiredService<ChavesDeAssinatura>()));
 
@@ -238,6 +240,7 @@ public static class NotasApp
             }
         });
         app.MapAuthEndpoints();
+        app.MapAparelhosEndpoints();
         app.MapConfiguracaoIaEndpoints();
         app.MapSitesEndpoints();
         app.MapSistemaEndpoints();

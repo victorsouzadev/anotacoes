@@ -267,3 +267,15 @@ Status: **implementada em PRs** (hub-whatsapp#5, #6 e #7, empilhados; hub-tarefa
 `plugins.lock`; depois, a validação do quickstart no celular (T021).
 
 [spec](042-melhorias-chatbot/spec.md) · [plano](042-melhorias-chatbot/plan.md)
+
+## Aparelhos confiáveis (043)
+
+Pedido em 2026-11-29: o celular e o computador passam a ser a credencial. A senha é pedida uma vez por aparelho; ele
+recebe uma credencial própria (`core_aparelhos`, só o hash, com selo) e refaz a sessão sozinho quando ela vence ou é
+derrubada pela detecção de reuso. Configurações → Aparelhos lista, renomeia e revoga; "Sair" revoga o aparelho.
+
+Status: **implementada no núcleo, na web e no `@grafite/ui`** (1.2.0, para as telas dos plug-ins). Os apps Android
+(hub-tarefas, hub-dieta, treino-corrida) continuam com a sessão de hoje até adotarem o
+[contrato](043-aparelhos-confiaveis/contracts/api.md). A troca de senha, quando existir, deve revogar os aparelhos.
+
+[spec](043-aparelhos-confiaveis/spec.md) · [plano](043-aparelhos-confiaveis/plan.md)

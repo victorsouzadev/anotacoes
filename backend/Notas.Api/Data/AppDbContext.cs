@@ -24,6 +24,9 @@ public class RefreshToken
     public DateTime? RevokedAt { get; set; }
     public string? ReplacedBy { get; set; }
 
+    /// <summary>Aparelho confiável de onde a sessão nasceu (spec 043); nulo nas sessões sem aparelho.</summary>
+    public string? AparelhoId { get; set; }
+
     /// <summary>HMAC do núcleo sobre TokenHash, UserId e ExpiresAt (spec 030).</summary>
     public string? Selo { get; set; }
 }
@@ -39,6 +42,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Notas.Api.Services.Auth.OAuthToken> OAuthTokens => Set<Notas.Api.Services.Auth.OAuthToken>();
     public DbSet<Notas.Api.Services.Auth.OAuthRevogado> OAuthRevogados => Set<Notas.Api.Services.Auth.OAuthRevogado>();
     public DbSet<Notas.Api.Services.Auth.McpToken> McpTokens => Set<Notas.Api.Services.Auth.McpToken>();
+    public DbSet<Notas.Api.Services.Auth.Aparelho> Aparelhos => Set<Notas.Api.Services.Auth.Aparelho>();
     public DbSet<ConfiguracaoIa> ConfiguracoesIa => Set<ConfiguracaoIa>();
     public DbSet<Notas.Api.Services.Seguranca.SegredoRecifrado> SegredosRecifrados => Set<Notas.Api.Services.Seguranca.SegredoRecifrado>();
     public DbSet<Site> Sites => Set<Site>();
@@ -101,6 +105,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(t => t.TokenHash).IsUnique();
             e.HasIndex(t => t.UserId);
             e.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Aparelhos confiáveis (spec 043).
+        b.Entity<Notas.Api.Services.Auth.Aparelho>(e =>
+        {
+            e.ToTable("core_aparelhos");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Nome).IsRequired().HasMaxLength(Notas.Api.Services.Auth.NomeDeAparelho.Maximo);
+            e.Property(x => x.Tipo).IsRequired().HasMaxLength(20);
+            e.HasIndex(x => x.Hash).IsUnique();
+            e.HasIndex(x => x.UsuarioId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Site>(e =>

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Notas.Api.Auth;
 using Notas.Api.Data;
 using Notas.Api.Dtos;
+using Notas.Api.Services.Auth;
 
 namespace Notas.Api.Endpoints;
 
@@ -36,7 +37,7 @@ public static class AuthEndpoints
             });
         }).RequireAuthorization();
 
-        group.MapPost("/register", async (RegisterRequest req, AppDbContext db, TokenService tokens) =>
+        group.MapPost("/register", async (RegisterRequest req, HttpContext ctx, AppDbContext db, TokenService tokens, Aparelhos aparelhos) =>
         {
             var email = req.Email?.Trim().ToLowerInvariant() ?? "";
             if (!IsValidEmail(email))
@@ -53,20 +54,20 @@ public static class AuthEndpoints
             };
             db.Users.Add(user);
             await db.SaveChangesAsync();
-            return Results.Created($"/api/users/{user.Id}", await IssueTokens(user, db, tokens));
+            return Results.Created($"/api/users/{user.Id}", await Entrar(user, req.Aparelho, ctx, db, tokens, aparelhos));
         });
 
-        group.MapPost("/login", async (LoginRequest req, AppDbContext db, TokenService tokens, ChavesDeAssinatura chaves) =>
+        group.MapPost("/login", async (LoginRequest req, HttpContext ctx, AppDbContext db, TokenService tokens, ChavesDeAssinatura chaves, Aparelhos aparelhos) =>
         {
             var email = req.Email?.Trim().ToLowerInvariant() ?? "";
             var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
             // Sem selo do núcleo a linha foi gravada por fora (spec 030): mesma resposta de senha errada.
             if (user is null || !Selo.Confere(chaves, user) || !BCrypt.Net.BCrypt.Verify(req.Password ?? "", user.PasswordHash))
                 return Results.Json(new { error = "E-mail ou senha incorretos." }, statusCode: 401);
-            return Results.Ok(await IssueTokens(user, db, tokens));
+            return Results.Ok(await Entrar(user, req.Aparelho, ctx, db, tokens, aparelhos));
         });
 
-        group.MapPost("/refresh", async (RefreshRequest req, AppDbContext db, TokenService tokens, ChavesDeAssinatura chaves) =>
+        group.MapPost("/refresh", async (RefreshRequest req, AppDbContext db, TokenService tokens, ChavesDeAssinatura chaves, Aparelhos aparelhos) =>
         {
             var hash = TokenService.HashToken(req.RefreshToken ?? "");
             var stored = await db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash);
@@ -75,7 +76,12 @@ public static class AuthEndpoints
 
             if (stored.RevokedAt is not null)
             {
-                // Reuso de token já rotacionado: possível vazamento — revoga todas as sessões do usuário.
+                // Encerrada por saída ou por revogação do aparelho (spec 043): só recusa. Derrubar tudo aqui deixaria um
+                // aparelho revogado deslogar os outros.
+                if (stored.ReplacedBy is null)
+                    return Results.Json(new { error = "Sessão inválida." }, statusCode: 401);
+                // Reuso de token já rotacionado: possível vazamento — revoga todas as sessões do usuário. Os aparelhos
+                // confiáveis continuam autorizados e refazem a sessão sozinhos.
                 await db.RefreshTokens
                     .Where(t => t.UserId == stored.UserId && t.RevokedAt == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTime.UtcNow));
@@ -88,16 +94,26 @@ public static class AuthEndpoints
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == stored.UserId);
             if (user is null || !Selo.Confere(chaves, user))
                 return Results.Json(new { error = "Sessão inválida." }, statusCode: 401);
-            var response = await IssueTokens(user, db, tokens, saveNow: false);
+            var response = await IssueTokens(user, db, tokens, saveNow: false, aparelhoId: stored.AparelhoId);
             stored.RevokedAt = DateTime.UtcNow;
             stored.ReplacedBy = TokenService.HashToken(response.RefreshToken);
             await db.SaveChangesAsync();
+            if (stored.AparelhoId is not null) await aparelhos.Usado(stored.AparelhoId);
             return Results.Ok(response);
         });
 
-        group.MapPost("/logout", async (RefreshRequest req, AppDbContext db) =>
+        // Sair encerra a sessão e a autorização do aparelho (spec 043): pela credencial, ou pela sessão que nasceu dele.
+        group.MapPost("/logout", async (RefreshRequest req, AppDbContext db, Aparelhos aparelhos) =>
         {
             var hash = TokenService.HashToken(req.RefreshToken ?? "");
+            var aparelho = await aparelhos.Conferir(req.DeviceToken);
+            if (aparelho is null)
+            {
+                var sessao = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash && t.RevokedAt == null);
+                if (sessao?.AparelhoId is not null)
+                    aparelho = await db.Aparelhos.FirstOrDefaultAsync(a => a.Id == sessao.AparelhoId && a.UsuarioId == sessao.UserId && a.RevogadoEm == null);
+            }
+            if (aparelho is not null) await aparelhos.Revogar(aparelho);
             await db.RefreshTokens
                 .Where(t => t.TokenHash == hash && t.RevokedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTime.UtcNow));
@@ -105,8 +121,21 @@ public static class AuthEndpoints
         });
     }
 
+    /// <summary>Sessão de quem acabou de provar a senha; com <paramref name="pedido"/>, autoriza também o aparelho.</summary>
+    private static async Task<AuthResponse> Entrar(User user, AparelhoPedido? pedido, HttpContext ctx, AppDbContext db,
+        TokenService tokens, Aparelhos aparelhos)
+    {
+        if (pedido is null) return await IssueTokens(user, db, tokens);
+        var (a, credencial) = await aparelhos.Criar(user.Id, pedido.Tipo, pedido.Nome, ctx.Request.Headers.UserAgent.ToString());
+        return await IssueTokens(user, db, tokens, aparelhoId: a.Id) with
+        {
+            DeviceToken = credencial,
+            Aparelho = new AparelhoDto(a.Id, a.Nome, a.Tipo),
+        };
+    }
+
     internal static async Task<AuthResponse> IssueTokens(
-        User user, AppDbContext db, TokenService tokens, bool saveNow = true)
+        User user, AppDbContext db, TokenService tokens, bool saveNow = true, string? aparelhoId = null)
     {
         var refresh = TokenService.GenerateRefreshToken();
         db.RefreshTokens.Add(new RefreshToken
@@ -114,10 +143,12 @@ public static class AuthEndpoints
             UserId = user.Id,
             TokenHash = TokenService.HashToken(refresh),
             ExpiresAt = DateTime.UtcNow.Add(TokenService.RefreshTokenLifetime),
+            AparelhoId = aparelhoId,
         });
         if (saveNow) await db.SaveChangesAsync();
         return new AuthResponse(
-            tokens.CreateAccessToken(user.Id, user.Email),
+            tokens.CreateAccessToken(user.Id, user.Email, TokenService.AudienciaHub,
+                extras: aparelhoId is null ? null : [new Claim(Aparelhos.Claim, aparelhoId)]),
             refresh,
             new UserDto(user.Id, user.Email));
     }

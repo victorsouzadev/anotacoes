@@ -4,6 +4,8 @@
 // O hub (Angular) usa a mesma barra: os eventos "grafite-tema" e "grafite-sair" podem ser cancelados com
 // preventDefault() para o app tratar (ThemeService, AuthService.logout).
 
+import { sairDoHub } from './token-plugin.js';
+
 const TEMA = 'theme'; // mesma chave do ThemeService do hub: 'system' | 'light' | 'dark'
 const CICLO = { system: 'dark', dark: 'light', light: 'system' };
 const ROTULO = { system: 'Tema: automático', dark: 'Tema: escuro', light: 'Tema: claro' };
@@ -100,8 +102,8 @@ export class GrafiteBarra extends HTMLElement {
     });
     this.querySelector('.sair').addEventListener('click', () => {
       if (!this.dispatchEvent(new CustomEvent('grafite-sair', { cancelable: true }))) return;
-      for (const k of ['notas.accessToken', 'notas.refreshToken', 'notas.user']) localStorage.removeItem(k);
-      location.assign('/login');
+      // Sai de verdade: sem revogar o aparelho (spec 043), o hub entraria de novo sozinho.
+      void sairDoHub().finally(() => location.assign('/login'));
     });
   }
 }
