@@ -3,14 +3,14 @@
 # Linha comentada = desligado: o container para e os dados ficam. O deployer confere este arquivo a cada 30 s.
 # Exemplo (desligado até a imagem do hub-exemplo usar o SDK):
 # exemplo: ghcr.io/victorsouzadev/hub-exemplo@0000000
-cerebro: ghcr.io/victorsouzadev/hub-cerebro@8b3590e
-treino: ghcr.io/victorsouzadev/hub-treino@25011aa
-criativo: ghcr.io/victorsouzadev/hub-criativo@c7778e6
-dieta: ghcr.io/victorsouzadev/hub-dieta@aacb43b
-tarefas: ghcr.io/victorsouzadev/hub-tarefas@8edd78b
-anotacao: ghcr.io/victorsouzadev/hub-anotacao@44e5029
-financas: ghcr.io/victorsouzadev/hub-financas@eca774f
-notas: ghcr.io/victorsouzadev/hub-notas@18be694
-agente: ghcr.io/victorsouzadev/hub-agente@ae82bde
-devocional: ghcr.io/victorsouzadev/hub-devocional@cb96cfe
-whatsapp: ghcr.io/victorsouzadev/hub-whatsapp@bc6b438
+cerebro: ghcr.io/victorsouzadev/hub-cerebro@d13f15a
+treino: ghcr.io/victorsouzadev/hub-treino@4875580
+criativo: ghcr.io/victorsouzadev/hub-criativo@1d08bc0
+dieta: ghcr.io/victorsouzadev/hub-dieta@24b3748
+tarefas: ghcr.io/victorsouzadev/hub-tarefas@2bfe419
+anotacao: ghcr.io/victorsouzadev/hub-anotacao@997f4f5
+financas: ghcr.io/victorsouzadev/hub-financas@95c35bd
+notas: ghcr.io/victorsouzadev/hub-notas@21fa433
+agente: ghcr.io/victorsouzadev/hub-agente@0a7da90
+devocional: ghcr.io/victorsouzadev/hub-devocional@7297b5a
+whatsapp: ghcr.io/victorsouzadev/hub-whatsapp@a6abcb1
