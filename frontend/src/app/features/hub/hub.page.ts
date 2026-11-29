@@ -5,7 +5,6 @@ import { ThemeService } from '../../core/theme.service';
 import { IconComponent, IconName } from '../../shared/icon';
 import { WindowsDownloadService } from '../../core/windows-download';
 import { PublicarService } from '../publicar/publicar.service';
-import { CerebroService } from '../cerebro/cerebro.service';
 import { AnotacaoService } from '../anotacao/anotacao.service';
 import { SistemaService, alertaBackup } from '../../core/sistema.service';
 import { PainelService } from '../plugins/painel.service';
@@ -48,7 +47,7 @@ const PLUGINS: ToolCard = {
   description: 'O que está no ar, a versão de cada ferramenta e o que falta para ligar as novas.',
 };
 
-/** Só aparece para quem está em CEREBRO_USUARIOS, com o serviço no ar e o hub aberto por HTTPS. */
+/** Card do plug-in hub-cerebro: o mesclarCards troca o título, a descrição e o estado pelos do manifesto. */
 const CEREBRO: ToolCard = {
   path: '/cerebro',
   icon: 'sticky',
@@ -234,7 +233,6 @@ const TOOLS: ToolCard[] = [
 export class HubPageComponent {
   private readonly podePublicar = signal(false);
   private readonly administra = signal(false);
-  private readonly temCerebro = signal(false);
   private readonly temAnotacao = signal(false);
   /** Faixa de backup atrasado (spec 025), só para quem opera o servidor. */
   readonly alerta = signal<string | null>(null);
@@ -246,7 +244,8 @@ export class HubPageComponent {
     return mesclarCards([
       ...(this.temAnotacao() ? [ANOTACAO] : []),
       ...fixos,
-      ...(this.temCerebro() ? [CEREBRO] : []),
+      // O Cérebro é o plug-in hub-cerebro (spec 033); o card fixo só guarda o ícone e o lugar na lista.
+      ...(this.plugins().some((p) => p.id === 'cerebro') ? [CEREBRO] : []),
       ...(this.podePublicar() ? [PUBLICAR] : []),
       ...(this.administra() ? [PLUGINS] : []),
     ], this.plugins().filter((p) => p.id !== 'criativo' && (p.id !== 'anotacao' || this.temAnotacao())), ICONES_DE_PLUGIN) as ToolCard[];
@@ -257,7 +256,6 @@ export class HubPageComponent {
     public theme: ThemeService,
     public windows: WindowsDownloadService,
     publicar: PublicarService,
-    cerebro: CerebroService,
     anotacao: AnotacaoService,
     sistema: SistemaService,
     plugins: PluginsService,
@@ -271,7 +269,6 @@ export class HubPageComponent {
       this.podePublicar.set(r.podePublicar);
       if (r.podePublicar) void sistema.backup().then((b) => this.alerta.set(alertaBackup(b)));
     });
-    void cerebro.disponivel().then((ok) => this.temCerebro.set(ok));
   }
 
   trocarTema(e: Event): void {
