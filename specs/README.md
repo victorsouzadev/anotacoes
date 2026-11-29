@@ -285,3 +285,19 @@ Status: **implementada no núcleo, na web e no `@grafite/ui`** (1.2.0, para as t
 [contrato](043-aparelhos-confiaveis/contracts/api.md). A troca de senha, quando existir, deve revogar os aparelhos.
 
 [spec](043-aparelhos-confiaveis/spec.md) · [plano](043-aparelhos-confiaveis/plan.md)
+
+## Melhorias do assistente no WhatsApp, segunda rodada (044)
+
+Pedido em 2026-11-29: quatro pacotes.
+- **Lembretes e avisos**: tarefa com hora avisa na hora, com o botão *Feito*; tarefas do dia às 18h; orçamento a 80% e
+  100%; teto da IA. Silêncio das 22h às 7h (vai no resumo da manhã); fora da janela, o modelo `aviso_hub`.
+- **Gastos**: "gastei 42,90 no mercado" ou a foto do comprovante viram lançamento com confirmação, com aviso de
+  repetido e "desfaz o último" (até 10 min).
+- **Conversa**: lista interativa, mensagem citada, mover captura da Inbox e foto ou PDF para o Segundo Cérebro.
+- **Cuidar do bot**: tempo de resposta, custo da IA, erros da Meta e mensagens fora da janela na tela, e o teste
+  diário de ponta a ponta pela vigia (incidente `whatsapp:teste`).
+
+Status: **mergeada em 2026-11-29** (whatsapp `f574172`, tarefas `9d6165a`, financas `96a0496`, cerebro `077b427`).
+Falta, do lado do dono: aprovar o modelo `aviso_hub` e pôr a forma de pagamento na conta de mensagens.
+
+[spec](044-melhorias-chatbot-2/spec.md) · [plano](044-melhorias-chatbot-2/plan.md)

@@ -235,7 +235,11 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
       - `WHATSAPP_NUMERO_ID` e `WHATSAPP_DESTINO` (só dígitos, com 55);
       - `WHATSAPP_MODELO` (padrão `aviso_servidor`) e `WHATSAPP_GRAPH_VERSAO` (padrão `v23.0`);
       - `WHATSAPP_IA_TETO` (padrão `200`): chamadas à IA por dia no assistente (spec 042);
-      - `WHATSAPP_SEGREDO_APP` e `WHATSAPP_VERIFICACAO`: só para o webhook do plug-in.
+      - `WHATSAPP_SEGREDO_APP` e `WHATSAPP_VERIFICACAO`: o webhook do plug-in; a vigia usa o App Secret para assinar
+        o teste diário (spec 044);
+      - spec 044, no plug-in: `WHATSAPP_MODELO_AVISO` (o modelo `aviso_hub`, abaixo; vazio, os avisos fora da janela
+        esperam a próxima mensagem do dono), `WHATSAPP_IA_PRECO_MILHAO` (US$ por milhão de tokens quando o provedor não
+        informa o custo, padrão `0.5`) e `WHATSAPP_DOLAR` (câmbio da tela, padrão `5.5`).
 
       Os limites mudam com `VIGIA_DISCO_MAX`, `VIGIA_MEMORIA_MIN_MB`, `VIGIA_SWAP_MIN_LIVRE`, `VIGIA_BACKUP_MAX_H`,
       `VIGIA_TETO_24H` e `VIGIA_IGNORAR` (nomes de contêiner separados por espaço), no mesmo arquivo.
@@ -244,6 +248,13 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
       A variável é só a hora do aviso (`28/11 14:05`): com texto livre na variável, a Meta classifica o modelo como
       Marketing. Responder "detalhes" abre a janela, e o resto sai como texto livre.
       Dentro da janela, o aviso sai como texto livre.
+    - **Modelo `aviso_hub`** (Utilidade, pt_BR, spec 044), usado pelo plug-in para os lembretes e avisos do hub fora da
+      janela: `Você tem um aviso do hub às {{1}}. Responda esta mensagem para ver.` `{{1}}` é a hora (`14:05`). O texto
+      do aviso sai quando o dono responde. Das 22h às 7h nada sai: vai junto com o resumo da manhã.
+    - **Teste diário** (spec 044): na primeira rodada depois das 4h, a vigia manda um `ping-teste` assinado com
+      `WHATSAPP_SEGREDO_APP` ao `/whatsapp/webhook` (mude com `VIGIA_WEBHOOK_URL`); o plug-in responde `pong` só em
+      `data/db/whatsapp-teste.json`, sem a Meta e sem histórico. Na rodada seguinte, sem o `pong` do dia, abre o
+      incidente `whatsapp:teste`. `VIGIA_TESTE=0` desliga; sem o App Secret no arquivo, o teste não roda.
     - **Conta da Meta** (app `hub-avisos`, portfólio Victor Souza Hub). O que custou uma rodada de diagnóstico cada:
       - **Número brasileiro próprio**: o número de teste americano (+1 555) não entrega a usuários no Brasil (erro
         130497, empresa de fora do Brasil sem reputação). O número do hub é `+55 94 8400-5436` (Phone Number ID
