@@ -24,8 +24,18 @@ jobs:
     strategy:
       matrix:
         invariante: ["0", "1"]
+    # SDK 2.0.0 (spec 038, T019): o plug-in só roda no Postgres; o BancoDeTeste do SDK cria um banco novo aqui.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: teste
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: ${{ matrix.invariante }}
+      HUB_PG_TESTE: Host=localhost;Port=5432;Username=postgres;Password=teste;Database=postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
