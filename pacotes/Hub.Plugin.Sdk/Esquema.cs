@@ -7,7 +7,7 @@ namespace Hub.Plugin;
 
 /// <summary>
 /// Cria e atualiza as tabelas de um <see cref="DbContext"/> a partir do próprio modelo, sem migrações (specs 037 e 038),
-/// no SQLite e no Postgres. Só toca no que está no modelo: tabelas de fora e históricos de migração antigos ficam como
+/// no Postgres do hub. Só toca no que está no modelo: tabelas de fora e históricos de migração antigos ficam como
 /// estão. Tabelas marcadas com <c>ExcludeFromMigrations</c> (como o <c>users</c> de <see cref="Dados.ReferenciarUsuarios"/>)
 /// também ficam de fora.
 /// </summary>
@@ -19,19 +19,17 @@ public static class Esquema
     /// </summary>
     public static void Garantir(DbContext db)
     {
-        var postgres = EhPostgres(db);
         db.Database.OpenConnection();
         try
         {
             var conexao = db.Database.GetDbConnection();
-            // Dois processos subindo juntos não enxergam o esquema pela metade: no SQLite o IMMEDIATE trava o arquivo,
-            // no Postgres a trava de sessão vale até o fim da transação.
-            Executar(conexao, postgres ? "BEGIN; SELECT pg_advisory_xact_lock(hashtext(current_schema()))" : "BEGIN IMMEDIATE");
+            // Dois processos subindo juntos não enxergam o esquema pela metade: a trava vale até o fim da transação.
+            Executar(conexao, "BEGIN; SELECT pg_advisory_xact_lock(hashtext(current_schema()))");
             try
             {
                 foreach (var comando in Comandos(db))
                     Executar(conexao, comando);
-                AcrescentarColunas(db, conexao, postgres);
+                AcrescentarColunas(db, conexao);
                 Executar(conexao, "COMMIT");
             }
             catch
@@ -48,21 +46,17 @@ public static class Esquema
         db.Database.GenerateCreateScript()
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(c => c.Length > 0 && !c.StartsWith("--"))
-            // O Npgsql só põe aspas nos nomes quando precisa; o SQLite sempre põe.
             .Select(c => System.Text.RegularExpressions.Regex.Replace(c,
                 @"^CREATE (UNIQUE INDEX|INDEX|TABLE|COLLATION) (?!IF NOT EXISTS)", "CREATE $1 IF NOT EXISTS "));
 
-    internal static bool EhPostgres(DbContext db) =>
-        db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
-
-    private static void AcrescentarColunas(DbContext db, DbConnection conexao, bool postgres)
+    private static void AcrescentarColunas(DbContext db, DbConnection conexao)
     {
         // O modelo de tempo de execução não guarda o ExcludeFromMigrations; o de design guarda.
         var modelo = db.GetService<Microsoft.EntityFrameworkCore.Metadata.IDesignTimeModel>().Model;
         foreach (var tabela in modelo.GetRelationalModel().Tables)
         {
             if (tabela.IsExcludedFromMigrations) continue;
-            var existentes = ColunasDe(conexao, tabela.Name, postgres);
+            var existentes = ColunasDe(conexao, tabela.Name);
             foreach (var coluna in tabela.Columns)
             {
                 if (existentes.Contains(coluna.Name)) continue;
@@ -71,19 +65,15 @@ public static class Esquema
         }
     }
 
-    private static HashSet<string> ColunasDe(DbConnection conexao, string tabela, bool postgres)
+    private static HashSet<string> ColunasDe(DbConnection conexao, string tabela)
     {
-        var nomes = new HashSet<string>(postgres ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+        var nomes = new HashSet<string>(StringComparer.Ordinal);
         using var cmd = conexao.CreateCommand();
-        if (postgres)
-        {
-            cmd.CommandText = "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = @t";
-            var p = cmd.CreateParameter();
-            p.ParameterName = "t";
-            p.Value = tabela;
-            cmd.Parameters.Add(p);
-        }
-        else cmd.CommandText = $"SELECT name FROM pragma_table_info('{tabela.Replace("'", "''")}')";
+        cmd.CommandText = "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = @t";
+        var p = cmd.CreateParameter();
+        p.ParameterName = "t";
+        p.Value = tabela;
+        cmd.Parameters.Add(p);
         using var leitor = cmd.ExecuteReader();
         while (leitor.Read()) nomes.Add(leitor.GetString(0));
         return nomes;

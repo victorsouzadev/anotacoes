@@ -44,7 +44,6 @@ public class WhatsappNucleoTests : IClassFixture<WhatsappNucleoTests.Fabrica>
 
         Task IAsyncLifetime.DisposeAsync()
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Delete(Lock);
             return base.DisposeAsync();
         }

@@ -74,7 +74,7 @@ Produção: **https://cerebro.vsitefy.com.br** (HTTPS pelo nginx-proxy-manager, 
 | App Android (Tarefas) | Kotlin + Jetpack Compose, Room (SQLite) local-first — no repositório hub-tarefas |
 | Backend | ASP.NET Core 9 — um processo só, Minimal APIs, endpoints agrupados por ferramenta (`/api/auth`, `/api/core/*`, `/api/configuracoes`, `/api/sites`; as ferramentas são plug-ins) |
 | Extração de lançamentos (Finanças) | Anthropic Claude via API, com extrator heurístico local como fallback sem chave configurada |
-| Banco | PostgreSQL 17 (EF Core + Npgsql), banco `hub` com o schema `nucleo` e um schema e um papel por plug-in (spec 038). A Anotação ainda usa o `notas.db` (SQLite), que fica como volta até a limpeza |
+| Banco | PostgreSQL 17 (EF Core + Npgsql), banco `hub` com o schema `nucleo` e um schema e um papel por plug-in (spec 038). O SQLite saiu do núcleo, do SDK e dos plug-ins (T019); a Anotação só usa arquivos |
 | Autenticação | JWT (access 15min + refresh 30d com rotação/detecção de reuso), senhas com BCrypt — login único vale para todas as ferramentas, web e Android. **Aparelhos confiáveis** (spec 043): a senha é pedida uma vez por aparelho; ele guarda uma credencial própria que refaz a sessão sozinha até ser revogada em Configurações → Aparelhos. Contrato para os apps em [specs/043-aparelhos-confiaveis/contracts/api.md](specs/043-aparelhos-confiaveis/contracts/api.md) |
 | Proxy/servidor estático | Caddy 2 (build do Angular embutido na imagem) |
 | Publicar (sites dos usuários) | ZIP → `data/sites/<slug>/`; Caddy serve `<slug>.<ip>.sslip.io`; API C# em container `aspnet` criado por um serviço `deployer` isolado — ver [docs/poc-multi-app/DISCOVERY.md](docs/poc-multi-app/DISCOVERY.md) |
@@ -749,7 +749,11 @@ cd frontend
 npm install
 npm start
 
-# Backend (localhost:5199 por padrão)
+# Postgres local (o núcleo só roda no Postgres desde a spec 038; os testes usam o mesmo, ou o de HUB_PG_TESTE)
+docker run -d --name pg-teste -e POSTGRES_PASSWORD=teste -p 5432:5432 postgres:17-alpine
+docker exec pg-teste createdb -U postgres hub
+
+# Backend (localhost:5199 por padrão; conexão em appsettings.Development.json)
 cd backend/Notas.Api
 dotnet run
 

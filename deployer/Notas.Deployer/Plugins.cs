@@ -38,33 +38,6 @@ public static partial class Plugins
     public static List<string> Validar(Manifesto? m, string idEsperado, IEnumerable<Manifesto> outros) =>
         RegrasDoManifesto.Validar(m, idEsperado, outros);
 
-    /// <summary>A tabela pertence ao plug-in (prefixo, legadas ou o histórico de migração dele).</summary>
-    public static bool EDoPlugin(Manifesto m, string tabela) =>
-        tabela.StartsWith(m.Tabelas.Prefixo, StringComparison.OrdinalIgnoreCase)
-        || (m.Tabelas.Legadas ?? []).Contains(tabela, StringComparer.OrdinalIgnoreCase)
-        || tabela.Equals("__EFMigrationsHistory_" + m.Id, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Tabelas fora do plug-in cujo esquema mudou (criadas, apagadas ou alteradas) entre os dois retratos de
-    /// <c>sqlite_master</c> (spec 031). O <c>__EFMigrationsLock</c> é compartilhado e fica de fora.
-    /// </summary>
-    public static List<string> MudancasForaDoDono(Manifesto m, IReadOnlyDictionary<string, string> antes,
-        IReadOnlyDictionary<string, string> depois)
-    {
-        bool Ignorar(string t) => EDoPlugin(m, t) || t.Equals("__EFMigrationsLock", StringComparison.OrdinalIgnoreCase)
-                                  || t.StartsWith("sqlite_", StringComparison.OrdinalIgnoreCase);
-        return antes.Keys.Union(depois.Keys)
-            .Select(chave => (chave, tabela: chave.Split(':', 2)[^1]))
-            .Where(x => !Ignorar(TabelaDe(x.chave, antes, depois)))
-            .Where(x => antes.GetValueOrDefault(x.chave) != depois.GetValueOrDefault(x.chave))
-            .Select(x => TabelaDe(x.chave, antes, depois))
-            .Distinct().Order().ToList();
-    }
-
-    // Chave do retrato: "tipo:nome"; o valor é "tabela\u001fsql". A tabela dona de índice/gatilho é a tbl_name.
-    private static string TabelaDe(string chave, IReadOnlyDictionary<string, string> a, IReadOnlyDictionary<string, string> d) =>
-        (a.GetValueOrDefault(chave) ?? d.GetValueOrDefault(chave) ?? "").Split('\u001f', 2)[0];
-
     /// <summary>Trecho do Caddy do plug-in (importado de <c>plugins.d/*.caddy</c>): rotas sem reescrever o caminho.</summary>
     public static string GerarCaddy(Manifesto m)
     {

@@ -10,7 +10,7 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 DATE=$(date +%Y%m%d-%H%M)
 
 mkdir -p "$BACKUPS"
-# Enquanto o notas.db existir (até a limpeza da spec 038), ele continua no backup, e a volta para o SQLite fica garantida.
+# O notas.db de antes da spec 038 (parado desde 22/11/2026) entra enquanto existir; ninguém grava mais nele.
 [ -f "$BASE/data/db/notas.db" ] && sqlite3 "$BASE/data/db/notas.db" ".backup '$BACKUPS/notas-$DATE.db'"
 
 # Bancos dos apps publicados pela ferramenta "Publicar" (um SQLite por site).

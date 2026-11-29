@@ -24,8 +24,18 @@ jobs:
     strategy:
       matrix:
         invariante: ["0", "1"]
+    # SDK 2.0.0 (spec 038, T019): o plug-in só roda no Postgres; o BancoDeTeste do SDK cria um banco novo aqui.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: teste
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: ${{ matrix.invariante }}
+      HUB_PG_TESTE: Host=localhost;Port=5432;Username=postgres;Password=teste;Database=postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -38,6 +48,14 @@ jobs:
   imagem:
     needs: testes
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: teste
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: SDK do hub
@@ -55,10 +73,15 @@ jobs:
         run: docker build --build-arg VERSAO=${GITHUB_SHA::7} -t ${{ steps.m.outputs.imagem }}:${GITHUB_SHA::7} .
       - name: plugin.json dentro da imagem (o deployer lê dali)
         run: docker run --rm --network none --entrypoint cat ${{ steps.m.outputs.imagem }}:${GITHUB_SHA::7} /app/plugin.json | jq -e .id
+      # SDK 2.0.0 (spec 038, T019): o plug-in só sobe com o Postgres; a users do núcleo só com o Id.
+      - name: Banco do hub para o health
+        run: >-
+          docker run --rm --network host postgres:17-alpine
+          psql "postgresql://postgres:teste@localhost:5432/postgres" -c 'CREATE TABLE IF NOT EXISTS users ("Id" text PRIMARY KEY)'
       - name: Health dentro do container
         run: |
-          docker run -d --name plugin -e HUB_BANCO=/tmp/notas.db -p 8080:${{ steps.m.outputs.porta }} ${{ steps.m.outputs.imagem }}:${GITHUB_SHA::7}
-          for i in $(seq 1 30); do curl -fsS "http://localhost:8080${{ steps.m.outputs.health }}" && exit 0; sleep 1; done
+          docker run -d --name plugin --network host -e HUB_BANCO="Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=teste" ${{ steps.m.outputs.imagem }}:${GITHUB_SHA::7}
+          for i in $(seq 1 30); do curl -fsS "http://localhost:${{ steps.m.outputs.porta }}${{ steps.m.outputs.health }}" && exit 0; sleep 1; done
           docker logs plugin; exit 1
       - name: Publica no GHCR (só na main)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -50,10 +50,11 @@ public static class NotasApp
 
         var jwtSecret = builder.Configuration["JWT_SECRET"]
             ?? throw new InvalidOperationException("Defina a variável de ambiente JWT_SECRET.");
-        var connectionString = builder.Configuration.GetConnectionString("Db")
-            ?? "Data Source=../../data/db/notas.db";
-        // Spec 038: "Host=..." liga o Postgres do hub (schema nucleo pelo search_path do papel); o resto é arquivo SQLite.
-        var postgres = Hub.Plugin.Dados.EhPostgres(connectionString);
+        // Spec 038: o núcleo só roda no Postgres do hub (schema nucleo pelo search_path do papel). O SQLite saiu na T019.
+        var connectionString = builder.Configuration.GetConnectionString("Db") is { Length: > 0 } db0 && Hub.Plugin.Dados.EhPostgres(db0)
+            ? db0
+            : throw new InvalidOperationException(
+                "Defina ConnectionStrings:Db (HUB_BANCO_NUCLEO no .env) com a conexão do Postgres do hub, \"Host=...;Database=hub;...\".");
 
         // No desktop o projeto inteiro (com as fotos) vai pro disco pela API local: lá o teto é maior.
         var maxBody = builder.Configuration.GetValue<long?>("Kestrel:MaxBodyBytes") ?? 10 * 1024 * 1024;
@@ -63,14 +64,12 @@ public static class NotasApp
         var opcoesChaves = builder.Configuration.GetSection(ChavesOptions.SectionName).Get<ChavesOptions>() ?? new ChavesOptions();
         var pastaChaves = builder.Configuration[$"{ChavesOptions.SectionName}:Chaves"] is { Length: > 0 } pc
             ? pc
-            : postgres
-                ? PastaChavesPadrao("../../data/db/notas.db")
-                : PastaChavesPadrao(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource);
+            : PastaChavesPadrao("../../data/db/notas.db");
         var chaves = new ChavesDeAssinatura(pastaChaves);
         var aceitarHs256Ate = opcoesChaves.AceitarHs256Ate?.ToUniversalTime() ?? DateTime.UtcNow.AddMinutes(15);
         builder.Services.AddSingleton(chaves);
         builder.Services.AddSingleton<SeloInterceptor>();
-        builder.Services.AddDbContext<AppDbContext>((sp, o) => (postgres ? o.UseNpgsql(connectionString) : o.UseSqlite(connectionString))
+        builder.Services.AddDbContext<AppDbContext>((sp, o) => o.UseNpgsql(connectionString)
             .AddInterceptors(sp.GetRequiredService<SeloInterceptor>()));
         builder.Services.AddSingleton<TokenService>();
         builder.Services.AddScoped<Notas.Api.Services.Auth.Aparelhos>(sp => new(
@@ -197,14 +196,7 @@ public static class NotasApp
         using (var scope = app.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            if (!postgres)
-            {
-                var dataSource = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource;
-                var dir = Path.GetDirectoryName(Path.GetFullPath(dataSource));
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            }
             Hub.Plugin.Esquema.Garantir(db);
-            if (!postgres) db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;");
             Selo.SelarExistentes(db, chaves, pastaChaves);
         }
 
@@ -214,7 +206,7 @@ public static class NotasApp
         app.UseAuthorization();
 
         // O health check toca o banco de propósito: um "ok" que não consulta nada passa
-        // mesmo com o SQLite inacessível, e o deploy daria por bem-sucedido um servidor
+        // mesmo com o banco inacessível, e o deploy daria por bem-sucedido um servidor
         // que responde erro em toda tela.
         app.MapGet("/api/health", async (AppDbContext db, CancellationToken ct) =>
         {

@@ -78,7 +78,6 @@ public static partial class AgenteNucleoEndpoints
         {
             if (!await DoAgente(r, db)) return Results.Unauthorized();
             if (!await NoLock(id, o.Value, ct)) return Results.NotFound();
-            if (!db.Database.IsNpgsql()) return Results.Ok(new { banco = "sqlite", observacao = "o núcleo não está no Postgres" });
             return Results.Ok(await Permissoes(db, id, ct));
         });
     }

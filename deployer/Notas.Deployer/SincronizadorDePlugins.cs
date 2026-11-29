@@ -1,18 +1,15 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Notas.Deployer;
 
 public class ConfiguracaoPlugins
 {
-    /// <summary>Pasta montada no deployer com o <c>plugins.lock</c>, o estado, os trechos do Caddy e as cópias do banco.</summary>
+    /// <summary>Pasta montada no deployer com o <c>plugins.lock</c>, o estado, os trechos do Caddy e as conexões dos plug-ins.</summary>
     public string Pasta { get; init; } = "/plugins";
     public string ArquivoLock { get; init; } = "/plugins/plugins.lock";
-    /// <summary>Banco compartilhado (spec 031), montado também no deployer para a cópia e o retrato do esquema.</summary>
-    public string Banco { get; init; } = "/data/db/notas.db";
-    /// <summary>Caminho de data/db NO HOST, montado em /data/db de cada plug-in.</summary>
+    /// <summary>Caminho de data/db NO HOST, montado em /data/db de cada plug-in (arquivos pequenos, como os da vigia do whatsapp).</summary>
     public required string BancoNoHost { get; init; }
     /// <summary>
     /// Pasta NO HOST com os arquivos dos plug-ins fora do banco (spec 033): cada item de <c>dados</c> do manifesto
@@ -25,11 +22,9 @@ public class ConfiguracaoPlugins
     public string Jwks { get; init; } = "http://api:8080/.well-known/jwks.json";
     public string Nucleo { get; init; } = "http://api:8080";
     public TimeSpan EsperaHealth { get; init; } = TimeSpan.FromSeconds(60);
-    public int CopiasGuardadas { get; init; } = 5;
     public string? MemoriaPorPlugin { get; init; } = "256m";
 
     public string PastaCaddy => Path.Combine(Pasta, "caddy");
-    public string PastaCopias => Path.Combine(Pasta, "copias");
     public string ArquivoEstado => Path.Combine(Pasta, "estado.json");
     /// <summary>
     /// Configuração própria de cada plug-in (tokens, listas de usuários): <c>env/&lt;id&gt;.env</c>, passado com
@@ -39,12 +34,14 @@ public class ConfiguracaoPlugins
     public string ArquivoEnv(string id) => Path.Combine(PastaEnv, id + ".env");
     /// <summary>
     /// Spec 038: conexão do plug-in com o banco <c>hub</c> do Postgres (<c>banco/&lt;id&gt;</c>, uma linha, dono root,
-    /// modo 600). Sem o arquivo, o plug-in continua no <c>notas.db</c>; apagar o arquivo é a volta.
+    /// modo 600). Sem o arquivo o plug-in sobe sem <c>HUB_BANCO</c> (a Anotação, que só usa arquivos): o SQLite saiu na
+    /// T019, e um plug-in que precisa de banco não passa do health.
     /// </summary>
     public string ArquivoBanco(string id) => Path.Combine(Pasta, "banco", id);
 
-    public string BancoDo(string id) =>
-        File.Exists(ArquivoBanco(id)) && File.ReadAllText(ArquivoBanco(id)).Trim() is { Length: > 0 } pg ? pg : "/data/db/notas.db";
+    /// <summary>A conexão do Postgres do plug-in, ou <c>null</c> sem o arquivo <c>banco/&lt;id&gt;</c>.</summary>
+    public string? BancoDo(string id) =>
+        File.Exists(ArquivoBanco(id)) && File.ReadAllText(ArquivoBanco(id)).Trim() is { Length: > 0 } pg ? pg : null;
 }
 
 public record EstadoPlugin(string Id, string Imagem, string Versao, string? VersaoAnterior, Manifesto? Manifesto,
@@ -55,8 +52,8 @@ public record SaudeDoPlugin(string Id, int? Status, string? Erro, int Ms, string
 
 /// <summary>
 /// Leva os containers ao que diz o <c>plugins.lock</c> (spec 029): sobe, atualiza, volta e desliga plug-ins,
-/// um de cada vez. Antes de trocar a versão copia o banco e retrata o esquema; se a versão nova não responde
-/// o health em 60 s ou mexe em tabela de outro dono (spec 031), restaura a cópia e mantém a anterior.
+/// um de cada vez. Se a versão nova não responde o health em 60 s, mantém a anterior. No Postgres (spec 038) cada
+/// plug-in tem papel e schema próprios: ele não consegue mexer em tabela de outro dono.
 /// </summary>
 public class SincronizadorDePlugins(ConfiguracaoPlugins cfg, Func<List<string>, TimeSpan, Task<Resultado>> docker,
     HttpClient http, ILogger log)
@@ -163,24 +160,15 @@ public class SincronizadorDePlugins(ConfiguracaoPlugins cfg, Func<List<string>, 
         var problemas = Plugins.Validar(manifesto, e.Id, outros);
         if (problemas.Count > 0) return Falha(string.Join("; ", problemas));
 
-        // Spec 031: cópia do banco e retrato do esquema antes de a versão nova migrar.
-        var copia = CopiarBanco(e.Id, e.Versao);
-        var antes = RetratoDoEsquema();
-
         await docker(["rm", "-f", Plugins.NomeContainer(e.Id)], TimeSpan.FromSeconds(60));
         var segredo = NovoSegredo();
         var run = await docker(ArgumentosRun(e, manifesto!, segredo), TimeSpan.FromMinutes(2));
         var motivo = run.Codigo != 0 ? "o container não subiu: " + Curto(run.Erro) : null;
         if (motivo is null && !await EsperarHealth(manifesto!, ct)) motivo = $"health sem 200 em {cfg.EsperaHealth.TotalSeconds:0} s";
 
-        var depois = RetratoDoEsquema();
-        var invadidas = Plugins.MudancasForaDoDono(manifesto!, antes, depois);
-        if (motivo is null && invadidas.Count > 0) motivo = "mexeu em tabelas de outro dono: " + string.Join(", ", invadidas);
-
         if (motivo is not null)
         {
             await docker(["rm", "-f", Plugins.NomeContainer(e.Id)], TimeSpan.FromSeconds(60));
-            if (!Iguais(antes, depois) && copia is not null) RestaurarBanco(copia);
             if (atual?.Manifesto is { } anterior && atual.Versao != e.Versao)
             {
                 // Volta automática para a versão que estava no ar.
@@ -221,12 +209,12 @@ public class SincronizadorDePlugins(ConfiguracaoPlugins cfg, Func<List<string>, 
             "--user", "0:0",
             "-v", $"{cfg.BancoNoHost.TrimEnd('/')}:/data/db",
             "-e", "HUB_PLUGIN_ID=" + e.Id,
-            "-e", "HUB_BANCO=" + cfg.BancoDo(e.Id),
             "-e", "HUB_JWKS=" + cfg.Jwks,
             "-e", "HUB_NUCLEO=" + cfg.Nucleo,
             "-e", "VERSAO=" + e.Versao,
             "-e", "HUB_SEGREDO_SERVICO=" + segredoServico,
         };
+        if (cfg.BancoDo(e.Id) is { } banco) a.AddRange(["-e", "HUB_BANCO=" + banco]);
         // No docker run o -e vence o --env-file: o arquivo do plug-in não consegue trocar as HUB_* do núcleo.
         var env = cfg.ArquivoEnv(e.Id);
         if (File.Exists(env)) a.AddRange(["--env-file", env]);
@@ -296,51 +284,6 @@ public class SincronizadorDePlugins(ConfiguracaoPlugins cfg, Func<List<string>, 
         }
         return false;
     }
-
-    private string? CopiarBanco(string id, string versao)
-    {
-        if (!File.Exists(cfg.Banco)) return null;
-        Directory.CreateDirectory(cfg.PastaCopias);
-        var destino = Path.Combine(cfg.PastaCopias, $"notas-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{id}-{versao}.db");
-        using (var origem = new SqliteConnection($"Data Source={cfg.Banco};Mode=ReadOnly"))
-        using (var copia = new SqliteConnection($"Data Source={destino};Pooling=False"))
-        {
-            origem.Open();
-            copia.Open();
-            origem.BackupDatabase(copia);
-        }
-        foreach (var velha in Directory.GetFiles(cfg.PastaCopias, "notas-*.db").Order().Reverse().Skip(cfg.CopiasGuardadas))
-            File.Delete(velha);
-        return destino;
-    }
-
-    /// <summary>Restaura pela API de backup do SQLite, com o banco em uso: os outros processos veem a troca inteira.</summary>
-    private void RestaurarBanco(string copia)
-    {
-        using var origem = new SqliteConnection($"Data Source={copia};Mode=ReadOnly;Pooling=False");
-        using var destino = new SqliteConnection($"Data Source={cfg.Banco};Pooling=False");
-        origem.Open();
-        destino.Open();
-        origem.BackupDatabase(destino);
-        log.LogWarning("Banco restaurado da cópia {Copia}", copia);
-    }
-
-    public Dictionary<string, string> RetratoDoEsquema()
-    {
-        var r = new Dictionary<string, string>();
-        if (!File.Exists(cfg.Banco)) return r;
-        using var con = new SqliteConnection($"Data Source={cfg.Banco};Mode=ReadOnly;Pooling=False");
-        con.Open();
-        using var cmd = con.CreateCommand();
-        cmd.CommandText = "SELECT type, name, tbl_name, sql FROM sqlite_master";
-        using var rd = cmd.ExecuteReader();
-        while (rd.Read())
-            r[$"{rd.GetString(0)}:{rd.GetString(1)}"] = $"{rd.GetString(2)}\u001f{(rd.IsDBNull(3) ? "" : rd.GetString(3))}";
-        return r;
-    }
-
-    private static bool Iguais(Dictionary<string, string> a, Dictionary<string, string> b) =>
-        a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out var v) && v == kv.Value);
 
     private void GravarCaddy(Manifesto m) =>
         File.WriteAllText(Path.Combine(cfg.PastaCaddy, m.Id + ".caddy"), Plugins.GerarCaddy(m));
