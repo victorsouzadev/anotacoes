@@ -18,6 +18,8 @@ import { BackupEstado, SistemaService, idadeTexto, tamanhoTexto } from '../../co
 import { ItemDoHub, PluginsService } from '../../core/plugins.service';
 import { PublicarService } from '../publicar/publicar.service';
 import { AppAutorizado, ConexoesService, TokenMcp } from '../../core/conexoes.service';
+import { isDesktop } from '../../core/desktop';
+import { Aparelho, AparelhosService } from '../../core/aparelhos.service';
 
 @Component({
   selector: 'app-configuracoes-page',
@@ -66,6 +68,16 @@ export class ConfiguracoesPageComponent {
   readonly erroConexoes = signal<string | null>(null);
   pluginDoToken = '';
 
+  /** Aparelhos confiáveis (spec 043): onde a conta entra sem pedir senha. */
+  private readonly aparelhosApi = inject(AparelhosService);
+  readonly aparelhos = signal<Aparelho[]>([]);
+  readonly erroAparelhos = signal<string | null>(null);
+  /** Aparelho com o nome em edição, e o texto digitado. */
+  readonly renomeando = signal<string | null>(null);
+  nomeDoAparelho = '';
+  /** O programa desktop tem um usuário local, sem senha: não há aparelho a autorizar. */
+  readonly desktop = isDesktop();
+
   // Campos do formulário.
   provedor: ProvedorIa = '';
   modelo = '';
@@ -99,6 +111,7 @@ export class ConfiguracoesPageComponent {
   constructor() {
     this.carregar();
     void this.carregarConexoes();
+    if (!this.desktop) void this.carregarAparelhos();
     void this.publicar.permissao().then((r) => {
       if (r.podePublicar) {
         void this.sistema.backup().then((b) => this.backup.set(b));
@@ -109,6 +122,60 @@ export class ConfiguracoesPageComponent {
 
   nomeDoPlugin(id: string): string {
     return this.pluginsComMcp().find((p) => p.id === id)?.nome ?? id;
+  }
+
+  async carregarAparelhos(): Promise<void> {
+    try {
+      this.aparelhos.set(await this.aparelhosApi.listar());
+      this.erroAparelhos.set(null);
+    } catch (e) {
+      this.erroAparelhos.set(mensagemDeErro(e, 'Não foi possível carregar os aparelhos'));
+    }
+  }
+
+  editarNome(a: Aparelho): void {
+    this.nomeDoAparelho = a.nome;
+    this.renomeando.set(a.id);
+  }
+
+  async salvarNome(a: Aparelho): Promise<void> {
+    const nome = this.nomeDoAparelho.trim();
+    if (!nome || nome === a.nome) {
+      this.renomeando.set(null);
+      return;
+    }
+    try {
+      await this.aparelhosApi.renomear(a.id, nome);
+      this.renomeando.set(null);
+      await this.carregarAparelhos();
+    } catch (e) {
+      this.erroAparelhos.set(mensagemDeErro(e, 'Não foi possível renomear'));
+    }
+  }
+
+  async revogarAparelho(a: Aparelho): Promise<void> {
+    if (a.atual) {
+      // Revogar o próprio aparelho é sair: o logout já encerra a autorização dele.
+      if (confirm('Revogar este aparelho? Você sai agora e ele volta a pedir a senha.')) await this.auth.logout();
+      return;
+    }
+    if (!confirm(`Revogar ${a.nome}? Ele perde o acesso em até 15 minutos e volta a pedir a senha.`)) return;
+    try {
+      await this.aparelhosApi.revogar(a.id);
+      await this.carregarAparelhos();
+    } catch (e) {
+      this.erroAparelhos.set(mensagemDeErro(e, 'Não foi possível revogar'));
+    }
+  }
+
+  async revogarOutrosAparelhos(): Promise<void> {
+    if (!confirm('Revogar todos os outros aparelhos? Só este continua entrando sem senha.')) return;
+    try {
+      await this.aparelhosApi.revogarOutros();
+      await this.carregarAparelhos();
+    } catch (e) {
+      this.erroAparelhos.set(mensagemDeErro(e, 'Não foi possível revogar'));
+    }
   }
 
   async carregarConexoes(): Promise<void> {

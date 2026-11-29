@@ -176,6 +176,14 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
 
 9. Memória e Docker da VPS (feito em 2026-11-28, quando o swap estava cheio e sobravam 370 MB de RAM).
    A VPS tem 1,9 GiB e 2 CPUs para uns 30 contêineres, de vários projetos.
+   - **Swap**: a partição `/dev/xvda3` (1 GB) e o arquivo `/swapfile` (2 GB, criado em 2026-11-29, quando o swap
+     de 1 GB encheu com páginas paradas dos serviços ociosos e sobravam menos de 300 MB de RAM). O arquivo tem
+     prioridade menor, então só entra depois da partição:
+     ```bash
+     fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+     grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+     swapon --show   # /dev/xvda3 1024M e /swapfile 2G
+     ```
    - **Sem tela gráfica**: a VPS sobe em modo texto e o lightdm/Xorg ficam parados. Para voltar:
      `systemctl set-default graphical.target`.
    - **`/etc/docker/daemon.json`**: logs com no máximo 3 arquivos de 20 MB por contêiner e `live-restore`,
@@ -212,6 +220,52 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
 
      O certo seria o `mem_limit` no compose de cada projeto; enquanto não estiver lá, a rotina segura.
      Contêiner novo de outro projeto entra na lista. Para ver: `docker stats --no-stream`.
+10. Vigia do servidor (`scripts/vigia.py`, spec 041). A cada 5 minutos ela confere:
+    - se o hub responde;
+    - se algum contêiner está unhealthy, reiniciando ou parado com política de reinício;
+    - se o disco passou de 85%;
+    - se a memória livre caiu abaixo de 150 MB, ou se o swap está cheio com menos de 300 MB livres;
+    - se o último backup local tem menos de 36 h e se a cópia externa falhou.
+
+    Avisa no WhatsApp do dono uma vez quando o problema começa e uma quando termina, com um lembrete a cada 24 h e no
+    máximo 20 avisos por dia. Não depende do hub: Python 3 do sistema, só a biblioteca padrão. O estado fica em
+    `data/db/vigia.json`, que a tela do plug-in `whatsapp` lê.
+    - **Configuração**: `data/plugins/env/whatsapp.env` (chmod 600), o mesmo arquivo do plug-in:
+      - `WHATSAPP_TOKEN`: token permanente do usuário de sistema, só `whatsapp_business_messaging`;
+      - `WHATSAPP_NUMERO_ID` e `WHATSAPP_DESTINO` (só dígitos, com 55);
+      - `WHATSAPP_MODELO` (padrão `aviso_servidor`) e `WHATSAPP_GRAPH_VERSAO` (padrão `v23.0`);
+      - `WHATSAPP_IA_TETO` (padrão `200`): chamadas à IA por dia no assistente (spec 042);
+      - `WHATSAPP_SEGREDO_APP` e `WHATSAPP_VERIFICACAO`: só para o webhook do plug-in.
+
+      Os limites mudam com `VIGIA_DISCO_MAX`, `VIGIA_MEMORIA_MIN_MB`, `VIGIA_SWAP_MIN_LIVRE`, `VIGIA_BACKUP_MAX_H`,
+      `VIGIA_TETO_24H` e `VIGIA_IGNORAR` (nomes de contêiner separados por espaço), no mesmo arquivo.
+    - **Modelo `aviso_servidor`** (Utilidade, pt_BR), usado fora da janela de 24 h. O texto do corpo é:
+      `Alerta do seu servidor: um problema foi detectado em {{1}}. Responda detalhes para ver o que aconteceu.`
+      A variável é só a hora do aviso (`28/11 14:05`): com texto livre na variável, a Meta classifica o modelo como
+      Marketing. Responder "detalhes" abre a janela, e o resto sai como texto livre.
+      Dentro da janela, o aviso sai como texto livre.
+    - **Conta da Meta** (app `hub-avisos`, portfólio Victor Souza Hub). O que custou uma rodada de diagnóstico cada:
+      - **Número brasileiro próprio**: o número de teste americano (+1 555) não entrega a usuários no Brasil (erro
+        130497, empresa de fora do Brasil sem reputação). O número do hub é `+55 94 8400-5436` (Phone Number ID
+        `1447566425109809`), cadastrado em "Etapa 2. Configuração da produção" do painel do app com país Brasil.
+      - **Duas contas por número**: a conta do WhatsApp (`29243370521985905`, dona do número) e a conta de mensagens
+        (`4603058356606239`, modelos, cobrança e envio). O usuário de sistema `hub-avisos` precisa de "Acesso total"
+        na conta de mensagens para enviar (erro #10) e de "Números de telefone (apenas visualização)" e "Mensagens"
+        na conta do WhatsApp.
+      - **Webhook**: além do callback e do campo `messages` no app, a conta de mensagens precisa do app inscrito
+        (`POST /<conta de mensagens>/subscribed_apps`, com um token do usuário de sistema que tenha
+        `whatsapp_business_management`, colado na VPS com `read -rs`). Sem isso, a Meta não entrega as mensagens.
+      - **Nono dígito**: a Meta manda o celular do dono sem o 9 (`559491035571`). O plug-in compara com e sem o 9,
+        responde ao número que veio na mensagem e grava o `waId` no `whatsapp-janela.json`; a vigia envia para ele.
+      - **Fora da janela de 24 h** (só a vigia): o modelo `aviso_servidor` precisa existir e estar aprovado na conta de
+        mensagens do número, e a conta precisa de forma de pagamento. Dentro da janela, o texto livre não depende disso.
+    - **Primeiro teste, sem mandar nada**: `VIGIA_SEM_ENVIO=1 /opt/notas-vps/scripts/vigia.py`. Depois, confira a
+      `fotografia` em `data/db/vigia.json`.
+    - **Cron**:
+      ```bash
+      */5 * * * * [ -x /opt/notas-vps/scripts/vigia.py ] && /opt/notas-vps/scripts/vigia.py >> /var/log/notas-vigia.log 2>&1
+      ```
+      O `scripts/logrotate-notas-limpeza` também gira o `notas-vigia.log` e o `notas-tetos.log`.
 
 ## Atualizações seguintes
 

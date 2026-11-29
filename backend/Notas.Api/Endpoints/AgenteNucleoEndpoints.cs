@@ -28,6 +28,11 @@ public static partial class AgenteNucleoEndpoints
         texto.Split('\n').Select(l => l.Trim().TrimStart('#').Trim().Split('#', 2)[0].Trim())
             .Select(l => LinhaLock().Match(l)).Where(m => m.Success).Select(m => m.Groups["id"].Value).ToHashSet();
 
+    /// <summary>Ids ligados do lock (linhas sem comentário), como o deployer os sobe (spec 041).</summary>
+    public static HashSet<string> IdsLigados(string texto) =>
+        texto.Split('\n').Select(l => l.Trim()).Where(l => !l.StartsWith('#')).Select(l => l.Split('#', 2)[0].Trim())
+            .Select(l => LinhaLock().Match(l)).Where(m => m.Success).Select(m => m.Groups["id"].Value).ToHashSet();
+
     public static void MapAgenteNucleoEndpoints(this WebApplication app)
     {
         var g = app.MapGroup("/api/core/agente");

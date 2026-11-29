@@ -33,6 +33,8 @@ services:
       - Sites__Publicadores=${PUBLICADORES:-}
       # Painel de plug-ins (spec 040). Sem HUB_ADMINISTRADORES ninguém abre; os tokens são opcionais.
       - Painel__Administradores=${HUB_ADMINISTRADORES:-}
+      # Assistente no WhatsApp (spec 041): dono em nome de quem o plug-in whatsapp recebe tokens curtos.
+      - Whatsapp__Dono=${HUB_WHATSAPP_DONO:-}
       - Painel__GithubLeitura=${PAINEL_GITHUB_LEITURA:-}
       - Painel__GithubLeituraValidade=${PAINEL_GITHUB_LEITURA_VALIDADE:-}
       - Painel__GithubDisparo=${PAINEL_GITHUB_DISPARO:-}

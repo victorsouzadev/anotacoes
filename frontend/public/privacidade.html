@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidade · hub-avisos</title>
+<style>
+  :root { --papel: #f7f5f0; --tinta: #1f1d1a; --grafite: #5c5852; --linha: #dcd7cd; }
+  @media (prefers-color-scheme: dark) { :root { --papel: #1b1a18; --tinta: #ece8e0; --grafite: #a9a398; --linha: #3a3733; } }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.6 system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font: 600 28px/1.25 Georgia, serif; margin: 0 0 4px; }
+  h2 { font: 600 19px/1.3 Georgia, serif; margin: 32px 0 8px; }
+  p, li { color: var(--tinta); }
+  .data { color: var(--grafite); font-size: 14px; margin: 0 0 24px; border-bottom: 1px solid var(--linha); padding-bottom: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Política de privacidade do hub-avisos</h1>
+  <p class="data">Atualizada em 28 de novembro de 2026.</p>
+
+  <p>O hub-avisos é o canal de WhatsApp de um hub pessoal, hospedado em cerebro.vsitefy.com.br. Ele tem um único usuário,
+    o dono do hub: manda avisos sobre o estado do servidor e responde a perguntas dele sobre as próprias ferramentas do
+    hub (tarefas, finanças, notas e servidor). Não é oferecido ao público e não envia mensagens de marketing.</p>
+
+  <h2>Dados tratados</h2>
+  <ul>
+    <li><strong>Número de WhatsApp do dono</strong>, para enviar os avisos e reconhecer as mensagens dele.</li>
+    <li><strong>Mensagens trocadas com o dono</strong>, guardadas para dar contexto à conversa. Antes de guardar, o texto
+      passa por uma limpeza que remove senhas, tokens e chaves.</li>
+    <li><strong>Mensagens de outros números</strong>: não são respondidas nem lidas. Fica só um registro com o número
+      mascarado, sem o texto, para controle de abuso.</li>
+  </ul>
+
+  <h2>Uso e compartilhamento</h2>
+  <p>Os dados ficam no servidor do hub e são usados só para responder ao dono. Para entender a pergunta, o texto da
+    mensagem do dono pode ser enviado ao provedor de inteligência artificial configurado no hub. Nada é vendido, cedido ou
+    usado para publicidade. As mensagens passam pela plataforma do WhatsApp Business, da Meta, sob a política de
+    privacidade dela.</p>
+
+  <h2>Retenção e exclusão</h2>
+  <p>Todos os registros de mensagens são apagados automaticamente depois de 30 dias. De quem não é o dono, o hub não guarda
+    o texto nem o número completo, então não há dado que identifique a pessoa. O dono pode apagar os próprios registros
+    antes disso, direto no servidor.</p>
+
+  <h2>Segurança</h2>
+  <p>O acesso é por HTTPS. Cada evento recebido do WhatsApp tem a assinatura conferida, e só o número do dono é atendido.
+    Os segredos de acesso ficam fora do código e dos registros.</p>
+
+  <h2>Mudanças</h2>
+  <p>Se esta política mudar, a data no topo desta página é atualizada.</p>
+</main>
+</body>
+</html>

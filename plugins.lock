@@ -7,9 +7,10 @@ cerebro: ghcr.io/victorsouzadev/hub-cerebro@8b3590e
 treino: ghcr.io/victorsouzadev/hub-treino@25011aa
 criativo: ghcr.io/victorsouzadev/hub-criativo@c7778e6
 dieta: ghcr.io/victorsouzadev/hub-dieta@aacb43b
-tarefas: ghcr.io/victorsouzadev/hub-tarefas@a59ad53
+tarefas: ghcr.io/victorsouzadev/hub-tarefas@8edd78b
 anotacao: ghcr.io/victorsouzadev/hub-anotacao@44e5029
 financas: ghcr.io/victorsouzadev/hub-financas@eca774f
 notas: ghcr.io/victorsouzadev/hub-notas@18be694
 agente: ghcr.io/victorsouzadev/hub-agente@ae82bde
 devocional: ghcr.io/victorsouzadev/hub-devocional@cb96cfe
+whatsapp: ghcr.io/victorsouzadev/hub-whatsapp@bc6b438

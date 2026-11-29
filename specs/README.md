@@ -237,3 +237,48 @@ merge no GitHub como trava final. Status: **entrega 1 (só leitura) no ar** desd
 | # | Feature | Depende de | Artefatos |
 |---|---|---|---|
 | 040 | [Painel de plug-ins](040-painel-plugins/spec.md) | 039 | spec, plano, tarefas |
+
+## Assistente no WhatsApp e avisos do servidor (041)
+
+Pedido em 2026-11-28: avisos de falha do servidor no WhatsApp do dono (uma vez quando quebra, uma quando volta) e uma
+conversa com o hub pelo mesmo canal, pela API oficial da Meta. A conta da Meta (app `hub-avisos`, número de teste, usuário
+de sistema só de envio) já está pronta. Finanças entra com valores completos, só para o número do dono; a Anotação fica de
+fora. Status: **no ar desde 2026-11-28**.
+- A vigia roda no cron a cada 5 minutos.
+- A conversa funciona desde 2026-11-28 no número `+55 94 8400-5436`, com o app `hub-avisos` publicado. O número de
+  teste americano não entrega no Brasil (erro 130497); detalhes da conta da Meta no `DEPLOY.md`, passo 10.
+- Falta, do lado do dono: o modelo `aviso_servidor` e uma forma de pagamento na conta de mensagens do número novo. Até
+  lá, os avisos fora da janela de 24 h ficam pendentes.
+- O `tarefas_criar` entrou com a 042.
+
+[spec](041-assistente-whatsapp/spec.md) · [plano](041-assistente-whatsapp/plan.md)
+
+## Melhorias do assistente no WhatsApp (042)
+
+Pedido em 2026-11-28, depois do primeiro uso real da 041. São três pacotes, todos no plug-in `whatsapp`, mais o
+`tarefas_criar` no `hub-tarefas`:
+- **Experiência**: "lida" e "digitando…", confirmação com os botões *Gravar* e *Cancelar*, nova tentativa no
+  envio e contexto da IA sem as respostas que falharam.
+- **Respostas**: laço de ferramentas nativo (até 3 rodadas), resposta direta e teto diário de IA.
+- **Funções novas**: voz transcrita pelo provedor de IA do hub, criar tarefas e resumo da manhã às 7h (só com a
+  janela de 24 h aberta).
+
+Status: **no ar desde 2026-11-29** (whatsapp `bc6b438`, tarefas `8edd78b`).
+- O uso real pediu três correções: a resposta cortada, o prazo em UTC e a confirmação fingida. As três estão no ar, e
+  o assistente agora também edita tarefas (`tarefas_editar`).
+- Falta, do lado do dono: o resumo da manhã liga com `resumo liga`; os avisos fora da janela de 24 h esperam o modelo
+  `aviso_servidor` e uma forma de pagamento na conta de mensagens do número novo.
+
+[spec](042-melhorias-chatbot/spec.md) · [plano](042-melhorias-chatbot/plan.md)
+
+## Aparelhos confiáveis (043)
+
+Pedido em 2026-11-29: o celular e o computador passam a ser a credencial. A senha é pedida uma vez por aparelho; ele
+recebe uma credencial própria (`core_aparelhos`, só o hash, com selo) e refaz a sessão sozinho quando ela vence ou é
+derrubada pela detecção de reuso. Configurações → Aparelhos lista, renomeia e revoga; "Sair" revoga o aparelho.
+
+Status: **implementada no núcleo, na web e no `@grafite/ui`** (1.2.0, para as telas dos plug-ins). Os apps Android
+(hub-tarefas, hub-dieta, treino-corrida) continuam com a sessão de hoje até adotarem o
+[contrato](043-aparelhos-confiaveis/contracts/api.md). A troca de senha, quando existir, deve revogar os aparelhos.
+
+[spec](043-aparelhos-confiaveis/spec.md) · [plano](043-aparelhos-confiaveis/plan.md)
