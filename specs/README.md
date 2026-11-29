@@ -297,7 +297,7 @@ Pedido em 2026-11-29: quatro pacotes.
 - **Cuidar do bot**: tempo de resposta, custo da IA, erros da Meta e mensagens fora da janela na tela, e o teste
   diário de ponta a ponta pela vigia (incidente `whatsapp:teste`).
 
-Status: **implementada nos plug-ins e na vigia, à espera de PR** (whatsapp, tarefas, financas e cerebro, cada um na
-sua branch). Falta, do lado do dono: aprovar o modelo `aviso_hub` e pôr a forma de pagamento na conta de mensagens.
+Status: **mergeada em 2026-11-29** (whatsapp `f574172`, tarefas `9d6165a`, financas `96a0496`, cerebro `077b427`).
+Falta, do lado do dono: aprovar o modelo `aviso_hub` e pôr a forma de pagamento na conta de mensagens.
 
 [spec](044-melhorias-chatbot-2/spec.md) · [plano](044-melhorias-chatbot-2/plan.md)

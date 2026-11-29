@@ -62,4 +62,4 @@ porque a constituição (princípio V) e a CI pedem. "[dono]" marca o que depend
 - As regras puras (T006) ficaram em `Avisos/Avisos.cs`, na classe `RegrasDosAvisos`, junto do serviço.
 - Os testes de T006, T012, T016, T018 e T020 ficaram num arquivo só, `hub-whatsapp/tests/Plugin.Tests/Spec044Tests.cs`.
 - O botão *Feito* leva o id do aviso (`feito:<aviso>`); o aviso guarda a tarefa.
-- T022: as versões no `plugins.lock` entram depois do merge dos quatro plug-ins, quando as imagens existirem.
+- T022: as versões no `plugins.lock` são as dos merges: tarefas `9d6165a`, financas `96a0496`, cerebro `077b427` e whatsapp `f574172`.
