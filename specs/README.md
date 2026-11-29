@@ -245,10 +245,10 @@ conversa com o hub pelo mesmo canal, pela API oficial da Meta. A conta da Meta (
 de sistema só de envio) já está pronta. Finanças entra com valores completos, só para o número do dono; a Anotação fica de
 fora. Status: **no ar desde 2026-11-28**.
 - A vigia roda no cron a cada 5 minutos.
-- O plug-in `whatsapp` está no ar (`b918549`), com o webhook verificado na Meta.
-- Falta, do lado do dono:
-  - a Meta aprovar o modelo `aviso_servidor` (até lá, os avisos fora da janela de 24 h ficam pendentes);
-  - publicar o app `hub-avisos` (até lá, a Meta só manda eventos de teste do painel).
+- A conversa funciona desde 2026-11-28 no número `+55 94 8400-5436`, com o app `hub-avisos` publicado. O número de
+  teste americano não entrega no Brasil (erro 130497); detalhes da conta da Meta no `DEPLOY.md`, passo 10.
+- Falta, do lado do dono: o modelo `aviso_servidor` e uma forma de pagamento na conta de mensagens do número novo. Até
+  lá, os avisos fora da janela de 24 h ficam pendentes.
 - Fica para depois o `tarefas_criar` no `hub-tarefas`.
 
 [spec](041-assistente-whatsapp/spec.md) · [plano](041-assistente-whatsapp/plan.md)

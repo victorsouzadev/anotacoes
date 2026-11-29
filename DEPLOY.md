@@ -235,6 +235,21 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
       A variável é só a hora do aviso (`28/11 14:05`): com texto livre na variável, a Meta classifica o modelo como
       Marketing. Responder "detalhes" abre a janela, e o resto sai como texto livre.
       Dentro da janela, o aviso sai como texto livre.
+    - **Conta da Meta** (app `hub-avisos`, portfólio Victor Souza Hub). O que custou uma rodada de diagnóstico cada:
+      - **Número brasileiro próprio**: o número de teste americano (+1 555) não entrega a usuários no Brasil (erro
+        130497, empresa de fora do Brasil sem reputação). O número do hub é `+55 94 8400-5436` (Phone Number ID
+        `1447566425109809`), cadastrado em "Etapa 2. Configuração da produção" do painel do app com país Brasil.
+      - **Duas contas por número**: a conta do WhatsApp (`29243370521985905`, dona do número) e a conta de mensagens
+        (`4603058356606239`, modelos, cobrança e envio). O usuário de sistema `hub-avisos` precisa de "Acesso total"
+        na conta de mensagens para enviar (erro #10) e de "Números de telefone (apenas visualização)" e "Mensagens"
+        na conta do WhatsApp.
+      - **Webhook**: além do callback e do campo `messages` no app, a conta de mensagens precisa do app inscrito
+        (`POST /<conta de mensagens>/subscribed_apps`, com um token do usuário de sistema que tenha
+        `whatsapp_business_management`, colado na VPS com `read -rs`). Sem isso, a Meta não entrega as mensagens.
+      - **Nono dígito**: a Meta manda o celular do dono sem o 9 (`559491035571`). O plug-in compara com e sem o 9,
+        responde ao número que veio na mensagem e grava o `waId` no `whatsapp-janela.json`; a vigia envia para ele.
+      - **Fora da janela de 24 h** (só a vigia): o modelo `aviso_servidor` precisa existir e estar aprovado na conta de
+        mensagens do número, e a conta precisa de forma de pagamento. Dentro da janela, o texto livre não depende disso.
     - **Primeiro teste, sem mandar nada**: `VIGIA_SEM_ENVIO=1 /opt/notas-vps/scripts/vigia.py`. Depois, confira a
       `fotografia` em `data/db/vigia.json`.
     - **Cron**:

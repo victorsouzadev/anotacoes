@@ -123,12 +123,15 @@
 
 ## Phase 6: Polish
 
-- [ ] T026 Varredura de segredos do quickstart (SC-008) e medida de memória (FR-021).
+- [X] T026 Varredura de segredos do quickstart (SC-008) e medida de memória (FR-021).
   - 2026-11-28: 85 MB de 256 MB no ar.
   - O log de requisições do ASP.NET gravava a URL do webhook com o `hub.verify_token`. Corrigido no hub-whatsapp#1 (só
     Warning do framework), no ar em `b918549`. O dono decidiu manter o token.
-  - Falta repetir a varredura com mensagens reais, depois que o app for publicado.
-- [ ] T027 Status da 041 em `specs/README.md` e as tarefas marcadas aqui.
+  - 2026-11-28, com a conversa real (status, ajuda, resumo do mês, overview do cérebro): nenhum token da Meta,
+    Bearer, chave `sk-`, token do GitHub, JWT, `Password=` nem token de verificação no banco nem no log do plug-in.
+  - Correções que a conversa real pediu: dono sem o nono dígito (hub-whatsapp#2 e #3), erro do `failed` registrado,
+    avisos da vigia ao `waId` e markdown da IA no formato do WhatsApp.
+- [X] T027 Status da 041 em `specs/README.md` e as tarefas marcadas aqui.
 
 ## Dependencies
 
