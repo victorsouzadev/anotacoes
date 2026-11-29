@@ -7,7 +7,7 @@ cerebro: ghcr.io/victorsouzadev/hub-cerebro@8b3590e
 treino: ghcr.io/victorsouzadev/hub-treino@25011aa
 criativo: ghcr.io/victorsouzadev/hub-criativo@c7778e6
 dieta: ghcr.io/victorsouzadev/hub-dieta@aacb43b
-tarefas: ghcr.io/victorsouzadev/hub-tarefas@49b431b
+tarefas: ghcr.io/victorsouzadev/hub-tarefas@73c02dc
 anotacao: ghcr.io/victorsouzadev/hub-anotacao@44e5029
 financas: ghcr.io/victorsouzadev/hub-financas@eca774f
 notas: ghcr.io/victorsouzadev/hub-notas@18be694
