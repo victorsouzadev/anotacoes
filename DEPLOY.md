@@ -226,6 +226,7 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
       - `WHATSAPP_TOKEN`: token permanente do usuário de sistema, só `whatsapp_business_messaging`;
       - `WHATSAPP_NUMERO_ID` e `WHATSAPP_DESTINO` (só dígitos, com 55);
       - `WHATSAPP_MODELO` (padrão `aviso_servidor`) e `WHATSAPP_GRAPH_VERSAO` (padrão `v23.0`);
+      - `WHATSAPP_IA_TETO` (padrão `200`): chamadas à IA por dia no assistente (spec 042);
       - `WHATSAPP_SEGREDO_APP` e `WHATSAPP_VERIFICACAO`: só para o webhook do plug-in.
 
       Os limites mudam com `VIGIA_DISCO_MAX`, `VIGIA_MEMORIA_MIN_MB`, `VIGIA_SWAP_MIN_LIVRE`, `VIGIA_BACKUP_MAX_H`,

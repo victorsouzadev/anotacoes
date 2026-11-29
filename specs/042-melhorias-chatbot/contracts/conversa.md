@@ -27,8 +27,8 @@ A `ajuda` passa a listar `resumo` e a mencionar os áudios e os botões.
 
 ## Confirmação
 
-O texto da confirmação passa a ser "Vou gravar <resumo>. Vale por 10 minutos.", com os botões *Gravar* e *Cancelar*. O
-SIM digitado segue valendo. Para tarefas, o resumo é `tarefa "<título>"`, mais ` para <dd/mm>` quando há data.
+O texto da confirmação passa a ser "Vou gravar <resumo>. Toque em *Gravar* ou responda *SIM* em até 10 minutos.", com os
+botões *Gravar* e *Cancelar*. Para tarefas, o resumo é `tarefa "<título>"`, mais ` para <dd/mm>` quando há data.
 
 ## Resumo da manhã
 

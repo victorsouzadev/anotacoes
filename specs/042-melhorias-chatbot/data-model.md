@@ -7,7 +7,7 @@ Tudo fica no schema `whatsapp`, criado pelo `Esquema.Garantir`. Só há tabelas 
 | Campo | Mudança |
 |---|---|
 | `tipo` | Novos valores: `audio` (o `texto` guarda a transcrição já limpa) e `button` (o `texto` guarda o título do botão: `Gravar` ou `Cancelar`). |
-| `midia_id` | **Nova**, texto ou nulo. Id da mídia do áudio na Meta. É usado só para baixar e fica nulo depois da transcrição. |
+| `referencia` | **Nova**, texto ou nulo. Id do botão tocado (`conf:<id>:gravar`) ou da mídia do áudio, que fica nulo depois da transcrição. |
 
 Regra do histórico para a IA (FR-005): entram as recebidas do dono e as enviadas com `situacao` em `enviada`,
 `entregue` ou `lida`.

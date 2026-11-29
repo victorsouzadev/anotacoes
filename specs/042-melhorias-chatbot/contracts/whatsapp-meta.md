@@ -21,7 +21,7 @@ Resposta 200 `{"success": true}`. Uma falha vira um `Warning` com o código e n�
 ```json
 { "messaging_product": "whatsapp", "to": "<waId>", "type": "interactive",
   "interactive": { "type": "button",
-    "body": { "text": "Vou gravar <resumo>. Vale por 10 minutos." },
+    "body": { "text": "Vou gravar <resumo>. Toque em *Gravar* ou responda *SIM* em até 10 minutos." },
     "action": { "buttons": [
       { "type": "reply", "reply": { "id": "conf:<id>:gravar", "title": "Gravar" } },
       { "type": "reply", "reply": { "id": "conf:<id>:cancelar", "title": "Cancelar" } } ] } } }
