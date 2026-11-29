@@ -249,6 +249,21 @@ fora. Status: **no ar desde 2026-11-28**.
   teste americano não entrega no Brasil (erro 130497); detalhes da conta da Meta no `DEPLOY.md`, passo 10.
 - Falta, do lado do dono: o modelo `aviso_servidor` e uma forma de pagamento na conta de mensagens do número novo. Até
   lá, os avisos fora da janela de 24 h ficam pendentes.
-- Fica para depois o `tarefas_criar` no `hub-tarefas`.
+- O `tarefas_criar` entrou com a 042.
 
 [spec](041-assistente-whatsapp/spec.md) · [plano](041-assistente-whatsapp/plan.md)
+
+## Melhorias do assistente no WhatsApp (042)
+
+Pedido em 2026-11-28, depois do primeiro uso real da 041. São três pacotes, todos no plug-in `whatsapp`, mais o
+`tarefas_criar` no `hub-tarefas`:
+- **Experiência**: "lida" e "digitando…", confirmação com os botões *Gravar* e *Cancelar*, nova tentativa no
+  envio e contexto da IA sem as respostas que falharam.
+- **Respostas**: laço de ferramentas nativo (até 3 rodadas), resposta direta e teto diário de IA.
+- **Funções novas**: voz transcrita pelo provedor de IA do hub, criar tarefas e resumo da manhã às 7h (só com a
+  janela de 24 h aberta).
+
+Status: **implementada em PRs** (hub-whatsapp#5, #6 e #7, empilhados; hub-tarefas#3). Falta o merge e as versões no
+`plugins.lock`; depois, a validação do quickstart no celular (T021).
+
+[spec](042-melhorias-chatbot/spec.md) · [plano](042-melhorias-chatbot/plan.md)
