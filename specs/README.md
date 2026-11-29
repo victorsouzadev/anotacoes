@@ -100,7 +100,7 @@ Todas têm `checklists/requirements.md`.
 Pedido em 2026-11-19: dividir o hub em vários repositórios, com este como núcleo e as ferramentas
 conectadas como plug-ins, **todas usando o mesmo banco**. Desenho:
 [Hub e Plug-ins](https://claude.ai/artifact/T4ifWBSrGHX1ikcrpQ9Wfo). A constituição foi emendada
-para a v2.0.0 (Princípio I: "Um hub, um login, um banco"). Status: a base (029 a 032) está no código com pendências; a 033 (Cérebro) está em produção desde 20/11/2026 (falta parte da T012: `features/cerebro/` no frontend); a 034 (Criativo e Treino congelados) está em produção desde 21/11/2026; a 035 também está em produção: Dieta, Tarefas, Anotação, Finanças e Notas são plug-ins (conferido em 2026-11-28).
+para a v2.0.0 (Princípio I: "Um hub, um login, um banco"). Status: a base (029 a 032) está no código com pendências; a 033 (Cérebro) está em produção desde 20/11/2026 e fechada (a T012 terminou em 2026-11-29); a 034 (Criativo e Treino congelados) está em produção desde 21/11/2026; a 035 também está em produção: Dieta, Tarefas, Anotação, Finanças e Notas são plug-ins (conferido em 2026-11-28).
 
 | # | Feature | Depende de | Artefatos |
 |---|---|---|---|
