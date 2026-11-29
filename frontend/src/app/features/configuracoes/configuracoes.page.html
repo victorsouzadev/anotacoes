@@ -256,6 +256,42 @@
       </div>
     }
 
+    @if (!desktop) {
+    <div class="card" id="aparelhos">
+      <h2>Aparelhos</h2>
+      <p class="ajuda">Onde sua conta entra sem pedir a senha. Cada aparelho guarda uma credencial própria desde a primeira
+        vez que você entrou nele. Revogar corta o acesso em até 15 minutos; sem uso por 1 ano, a autorização vence sozinha.</p>
+      @if (erroAparelhos(); as e) { <p class="alerta-texto">{{ e }}</p> }
+      @if (aparelhos().length) {
+        <ul class="arquivos-backup">
+          @for (a of aparelhos(); track a.id) {
+            <li>
+              @if (renomeando() === a.id) {
+                <span class="linha-token">
+                  <input type="text" maxlength="60" [(ngModel)]="nomeDoAparelho" aria-label="Nome do aparelho"
+                         (keydown.enter)="salvarNome(a)" (keydown.escape)="renomeando.set(null)" />
+                  <button type="button" (click)="salvarNome(a)">Salvar</button>
+                  <button type="button" class="link" (click)="renomeando.set(null)">Cancelar</button>
+                </span>
+              } @else {
+                <strong>{{ a.nome }}</strong>@if (a.atual) { (este aparelho) } · {{ a.tipo === 'app' ? 'app' : 'navegador' }} ·
+                desde {{ a.criadoEm | date: 'dd/MM/yyyy' }} ·
+                {{ a.ultimoUso ? 'usado em ' + (a.ultimoUso | date: 'dd/MM/yyyy HH:mm') : 'nunca usado' }}
+                <button type="button" class="link" (click)="editarNome(a)">Renomear</button>
+                <button type="button" class="link-perigo" (click)="revogarAparelho(a)">Revogar</button>
+              }
+            </li>
+          }
+        </ul>
+        @if (aparelhos().length > 1) {
+          <button type="button" (click)="revogarOutrosAparelhos()">Revogar todos os outros</button>
+        }
+      } @else {
+        <p class="ajuda">Nenhum aparelho autorizado ainda. Saia e entre de novo para autorizar este.</p>
+      }
+    </div>
+    }
+
     <div class="card" id="conexoes">
       <h2>Conexões</h2>
       <p class="ajuda">Aplicativos (como o Claude) que você autorizou a usar o MCP dos plug-ins, e tokens fixos para quem não faz login (OAuth).

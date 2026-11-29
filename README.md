@@ -75,7 +75,7 @@ Produção: **https://cerebro.vsitefy.com.br** (HTTPS pelo nginx-proxy-manager, 
 | Backend | ASP.NET Core 9 — um processo só, Minimal APIs, endpoints agrupados por ferramenta (`/api/auth`, `/api/core/*`, `/api/configuracoes`, `/api/sites`; as ferramentas são plug-ins) |
 | Extração de lançamentos (Finanças) | Anthropic Claude via API, com extrator heurístico local como fallback sem chave configurada |
 | Banco | PostgreSQL 17 (EF Core + Npgsql), banco `hub` com o schema `nucleo` e um schema e um papel por plug-in (spec 038). A Anotação ainda usa o `notas.db` (SQLite), que fica como volta até a limpeza |
-| Autenticação | JWT (access 15min + refresh 30d com rotação/detecção de reuso), senhas com BCrypt — login único vale para todas as ferramentas, web e Android |
+| Autenticação | JWT (access 15min + refresh 30d com rotação/detecção de reuso), senhas com BCrypt — login único vale para todas as ferramentas, web e Android. **Aparelhos confiáveis** (spec 043): a senha é pedida uma vez por aparelho; ele guarda uma credencial própria que refaz a sessão sozinha até ser revogada em Configurações → Aparelhos. Contrato para os apps em [specs/043-aparelhos-confiaveis/contracts/api.md](specs/043-aparelhos-confiaveis/contracts/api.md) |
 | Proxy/servidor estático | Caddy 2 (build do Angular embutido na imagem) |
 | Publicar (sites dos usuários) | ZIP → `data/sites/<slug>/`; Caddy serve `<slug>.<ip>.sslip.io`; API C# em container `aspnet` criado por um serviço `deployer` isolado — ver [docs/poc-multi-app/DISCOVERY.md](docs/poc-multi-app/DISCOVERY.md) |
 | Deploy | Docker Compose; GitHub Actions builda e envia pra VPS a cada push em `main` via SSH/SCP (ver [DEPLOY.md](DEPLOY.md)), com script Python (paramiko/SFTP) como alternativa manual |

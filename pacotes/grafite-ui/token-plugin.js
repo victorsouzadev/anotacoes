@@ -4,13 +4,18 @@
 const ACESSO = 'notas.accessToken';
 const RENOVACAO = 'notas.refreshToken';
 const USUARIO = 'notas.user';
+const APARELHO = 'notas.deviceToken';
 const MARGEM_MS = 60_000;
 
 const guardados = new Map(); // plugin -> { token, expiraEm }
 const pendentes = new Map();
 
 function sessao() {
-  return { acesso: localStorage.getItem(ACESSO), renovacao: localStorage.getItem(RENOVACAO) };
+  return {
+    acesso: localStorage.getItem(ACESSO),
+    renovacao: localStorage.getItem(RENOVACAO),
+    aparelho: localStorage.getItem(APARELHO),
+  };
 }
 
 /** Sem sessão do hub: manda para o login dele, voltando para a página atual depois. */
@@ -19,24 +24,37 @@ export function irParaLogin() {
   location.assign('/login?volta=' + volta);
 }
 
-async function renovarSessao() {
-  const { renovacao } = sessao();
-  if (!renovacao) return false;
-  const r = await fetch('/api/auth/refresh', {
+async function pedirSessao(url, corpo) {
+  const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken: renovacao }),
+    body: JSON.stringify(corpo),
   });
-  if (!r.ok) return false;
+  if (!r.ok) return r.status;
   const c = await r.json();
   localStorage.setItem(ACESSO, c.accessToken);
   localStorage.setItem(RENOVACAO, c.refreshToken);
   localStorage.setItem(USUARIO, JSON.stringify(c.user));
-  return true;
+  return 200;
+}
+
+/**
+ * Renova a sessão do hub; se ela venceu ou foi derrubada, o aparelho confiável (spec 043) entra de novo sozinho.
+ * Só um 401 descarta a credencial do aparelho.
+ */
+async function renovarSessao() {
+  const { renovacao, aparelho } = sessao();
+  if (renovacao && (await pedirSessao('/api/auth/refresh', { refreshToken: renovacao })) === 200) return true;
+  if (!aparelho) return false;
+  const status = await pedirSessao('/api/auth/aparelho', { deviceToken: aparelho });
+  if (status === 401) localStorage.removeItem(APARELHO);
+  return status === 200;
 }
 
 async function trocar(plugin, tentarRenovar = true) {
   const { acesso } = sessao();
+  // Sem sessão, mas com o aparelho autorizado: refaz a sessão antes de desistir.
+  if (!acesso && tentarRenovar && sessao().aparelho && (await renovarSessao())) return trocar(plugin, false);
   if (!acesso) return null;
   const r = await fetch('/api/auth/token-plugin', {
     method: 'POST',
@@ -75,6 +93,21 @@ export async function fetchDoPlugin(plugin, url, init = {}) {
   }
   irParaLogin();
   throw new Error('sessão recusada');
+}
+
+/** Sair pela tela de um plug-in: encerra a sessão e a autorização deste aparelho, e limpa o que o hub guardou. */
+export async function sairDoHub() {
+  const { renovacao, aparelho } = sessao();
+  for (const k of [ACESSO, RENOVACAO, USUARIO, APARELHO]) localStorage.removeItem(k);
+  if (!renovacao && !aparelho) return;
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: renovacao, deviceToken: aparelho }),
+      keepalive: true,
+    });
+  } catch { /* melhor esforço: local já saiu */ }
 }
 
 /** Só para os testes. */

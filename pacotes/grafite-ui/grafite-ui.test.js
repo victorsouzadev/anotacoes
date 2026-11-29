@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { _limpar, fetchDoPlugin, tokenDoPlugin } from './token-plugin.js';
+import { _limpar, fetchDoPlugin, sairDoHub, tokenDoPlugin } from './token-plugin.js';
 import { aplicarTema, itensDaBarra, proximoTema } from './grafite-barra.js';
 
 function resposta(status, corpo) {
@@ -35,6 +35,50 @@ describe('token do plug-in', () => {
     expect(localStorage.getItem('notas.accessToken')).toBe('hub-2');
     expect(localStorage.getItem('notas.refreshToken')).toBe('r-2');
     expect(f.mock.calls[2][1].headers.Authorization).toBe('Bearer hub-2');
+  });
+
+  it('sessão derrubada: o aparelho confiável entra de novo sozinho (spec 043)', async () => {
+    localStorage.setItem('notas.deviceToken', 'apr_1');
+    const f = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(resposta(401, {})) // token do hub vencido
+      .mockResolvedValueOnce(resposta(401, {})) // refresh recusado
+      .mockResolvedValueOnce(resposta(200, { accessToken: 'hub-3', refreshToken: 'r-3', user: { email: 'a@b.c' } }))
+      .mockResolvedValueOnce(resposta(200, { access_token: 'p-3', expires_in: 900 }));
+    expect(await tokenDoPlugin('dieta')).toBe('p-3');
+    expect(f.mock.calls[2][0]).toBe('/api/auth/aparelho');
+    expect(JSON.parse(f.mock.calls[2][1].body)).toEqual({ deviceToken: 'apr_1' });
+    expect(localStorage.getItem('notas.accessToken')).toBe('hub-3');
+    expect(localStorage.getItem('notas.deviceToken')).toBe('apr_1');
+  });
+
+  it('sem sessão mas com o aparelho autorizado, refaz a sessão', async () => {
+    localStorage.clear();
+    localStorage.setItem('notas.deviceToken', 'apr_1');
+    const f = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(resposta(200, { accessToken: 'hub-4', refreshToken: 'r-4', user: { email: 'a@b.c' } }))
+      .mockResolvedValueOnce(resposta(200, { access_token: 'p-4', expires_in: 900 }));
+    expect(await tokenDoPlugin('dieta')).toBe('p-4');
+    expect(f.mock.calls[0][0]).toBe('/api/auth/aparelho');
+  });
+
+  it('aparelho revogado: descarta a credencial; falha de rede não', async () => {
+    localStorage.clear();
+    localStorage.setItem('notas.deviceToken', 'apr_1');
+    const f = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(resposta(503, {}));
+    expect(await tokenDoPlugin('dieta')).toBeNull();
+    expect(localStorage.getItem('notas.deviceToken')).toBe('apr_1');
+    f.mockResolvedValueOnce(resposta(401, {}));
+    expect(await tokenDoPlugin('dieta')).toBeNull();
+    expect(localStorage.getItem('notas.deviceToken')).toBeNull();
+  });
+
+  it('sair revoga a sessão e o aparelho e limpa tudo', async () => {
+    localStorage.setItem('notas.deviceToken', 'apr_1');
+    const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(resposta(204, {}));
+    await sairDoHub();
+    expect(f.mock.calls[0][0]).toBe('/api/auth/logout');
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ refreshToken: 'r-1', deviceToken: 'apr_1' });
+    expect(localStorage.length).toBe(0);
   });
 
   it('sem sessão no hub não chama nada', async () => {
