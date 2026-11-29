@@ -176,6 +176,14 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
 
 9. Memória e Docker da VPS (feito em 2026-11-28, quando o swap estava cheio e sobravam 370 MB de RAM).
    A VPS tem 1,9 GiB e 2 CPUs para uns 30 contêineres, de vários projetos.
+   - **Swap**: a partição `/dev/xvda3` (1 GB) e o arquivo `/swapfile` (2 GB, criado em 2026-11-29, quando o swap
+     de 1 GB encheu com páginas paradas dos serviços ociosos e sobravam menos de 300 MB de RAM). O arquivo tem
+     prioridade menor, então só entra depois da partição:
+     ```bash
+     fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+     grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+     swapon --show   # /dev/xvda3 1024M e /swapfile 2G
+     ```
    - **Sem tela gráfica**: a VPS sobe em modo texto e o lightdm/Xorg ficam parados. Para voltar:
      `systemctl set-default graphical.target`.
    - **`/etc/docker/daemon.json`**: logs com no máximo 3 arquivos de 20 MB por contêiner e `live-restore`,
