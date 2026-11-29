@@ -29,7 +29,10 @@ if (builder.Configuration["PLUGINS_BANCO_HOST_DIR"] is { Length: > 0 } bancoHost
         ContainerCaddy = builder.Configuration["PLUGINS_CADDY"] ?? "notas-caddy",
     };
     builder.Services.AddSingleton(sp => new PreparoDoBanco(cfgPlugins, cfg.ContainerPostgres,
-        (a, t) => sp.GetRequiredService<Func<List<string>, TimeSpan, Task<Resultado>>>()(a, t), PreparoDoBanco.ConectarPorTcp));
+        (a, t) => sp.GetRequiredService<Func<List<string>, TimeSpan, Task<Resultado>>>()(a, t), PreparoDoBanco.ConectarPorTcp,
+        // O SQL do preparo (com a senha nova) vai pelo stdin do psql, nunca na linha de comando nem num arquivo.
+        (sql, t) => Docker(["exec", "-i", cfg.ContainerPostgres, "psql", "-U", "postgres", "-d", "hub", "-X", "-q", "-v", "ON_ERROR_STOP=1"],
+            t, CancellationToken.None, textoEntrada: sql)));
     builder.Services.AddSingleton(sp => new SincronizadorDePlugins(cfgPlugins,
         (a, t) => sp.GetRequiredService<Func<List<string>, TimeSpan, Task<Resultado>>>()(a, t),
         new HttpClient { Timeout = TimeSpan.FromSeconds(5) }, sp.GetRequiredService<ILogger<SincronizadorDePlugins>>()));
@@ -76,6 +79,15 @@ app.MapGet("/plugins/{id}/preparo", async (string id, IServiceProvider sp, Cance
     if (!RegrasDoManifesto.IdPermitido(id)) return Results.BadRequest("id inválido");
     if (sp.GetService<PreparoDoBanco>() is not { } p) return Results.NotFound();
     return await p.Conferir(id, ct) is { } c ? Results.Ok(c) : Results.Text("o Postgres não respondeu", statusCode: 502);
+});
+
+// Preparo do banco (spec 040, R3): sem corpo; não aceita senha, papel nem conexão de fora.
+app.MapPost("/plugins/{id}/preparo", async (string id, IServiceProvider sp, CancellationToken ct) =>
+{
+    if (!RegrasDoManifesto.IdPermitido(id)) return Results.BadRequest("id inválido");
+    if (sp.GetService<PreparoDoBanco>() is not { } p) return Results.NotFound();
+    var r = await p.Preparar(id, ct);
+    return r.Recusa is { } recusa ? Results.Conflict(new { motivo = recusa }) : Results.Ok(new { etapas = r.Etapas });
 });
 
 app.MapGet("/imagens/{id}/{versao}", async (string id, string versao, IConfiguration config, CancellationToken ct) =>
@@ -181,13 +193,14 @@ app.Run();
 
 IResult Erro(Resultado r) => Results.Text($"docker saiu com {r.Codigo}: {r.Erro.Trim()}", statusCode: 500);
 
-// entrada: arquivo mandado para o stdin do docker; saida: arquivo que recebe o stdout
+// entrada: arquivo mandado para o stdin do docker (textoEntrada: o mesmo, de um texto); saida: arquivo que recebe o stdout
 // (binário, sem passar por string) — usados no dump/restore do Postgres.
-async Task<Resultado> Docker(List<string> argumentos, TimeSpan limite, CancellationToken ct, string? entrada = null, string? saida = null)
+async Task<Resultado> Docker(List<string> argumentos, TimeSpan limite, CancellationToken ct, string? entrada = null, string? saida = null,
+    string? textoEntrada = null)
 {
     var psi = new ProcessStartInfo(docker)
     {
-        RedirectStandardInput = entrada is not null,
+        RedirectStandardInput = entrada is not null || textoEntrada is not null,
         RedirectStandardOutput = true,
         RedirectStandardError = true,
         UseShellExecute = false,
@@ -217,6 +230,11 @@ async Task<Resultado> Docker(List<string> argumentos, TimeSpan limite, Cancellat
         if (entrada is not null)
         {
             await using (var f = File.OpenRead(entrada)) await f.CopyToAsync(p.StandardInput.BaseStream, timeout.Token);
+            p.StandardInput.Close();
+        }
+        else if (textoEntrada is not null)
+        {
+            await p.StandardInput.WriteAsync(textoEntrada.AsMemory(), timeout.Token);
             p.StandardInput.Close();
         }
         await p.WaitForExitAsync(timeout.Token);
