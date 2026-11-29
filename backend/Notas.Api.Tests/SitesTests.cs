@@ -90,7 +90,7 @@ public class SaudeFalsa(DeployerFalso deployer) : IVerificadorSaude
 
 public class SitesApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"notas-sites-{Guid.NewGuid():N}.db");
+    private readonly Hub.Plugin.BancoDeTeste _banco = new();
     public string RaizSites { get; } = Path.Combine(Path.GetTempPath(), $"notas-sites-{Guid.NewGuid():N}");
     public string EmailDono { get; } = $"dono_{Guid.NewGuid():N}@example.com";
     public DeployerFalso Deployer { get; } = new();
@@ -101,7 +101,7 @@ public class SitesApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("JWT_SECRET", "test-secret-key-for-integration-tests-only-0123456789");
-        builder.UseSetting("ConnectionStrings:Db", $"Data Source={_dbPath}");
+        builder.UseSetting("ConnectionStrings:Db", _banco.Criar());
         builder.UseSetting("Sites:Raiz", RaizSites);
         builder.UseSetting("Sites:Publicadores", "outro@example.com, " + EmailDono.ToUpperInvariant());
         builder.UseSetting("Sites:HealthTimeoutSegundos", "1");
@@ -121,9 +121,9 @@ public class SitesApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public new Task DisposeAsync()
     {
         base.Dispose();
+        _banco.Dispose();
+        // Os bancos SQLite dos apps publicados (Executar/Consultar) ficam presos no pool no Windows.
         SqliteConnection.ClearAllPools();
-        foreach (var f in new[] { _dbPath, _dbPath + "-wal", _dbPath + "-shm" })
-            if (File.Exists(f)) File.Delete(f);
         if (Directory.Exists(RaizSites)) Directory.Delete(RaizSites, recursive: true);
         return Task.CompletedTask;
     }

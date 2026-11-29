@@ -18,8 +18,8 @@ public class OpcoesDoHub
     public string Jwks { get; set; } = "http://api:8080/.well-known/jwks.json";
     /// <summary><c>HUB_NUCLEO</c>: endereço interno da API do núcleo.</summary>
     public string Nucleo { get; set; } = "http://api:8080";
-    /// <summary><c>HUB_BANCO</c>: banco compartilhado (spec 031).</summary>
-    public string Banco { get; set; } = "/data/db/notas.db";
+    /// <summary><c>HUB_BANCO</c>: conexão do Postgres do hub (spec 038), que o deployer passa.</summary>
+    public string Banco { get; set; } = "";
     /// <summary>
     /// Aceita também o token do hub (<c>aud=notas-vps</c>) enquanto os apps Android não pedem o token do
     /// plug-in (spec 030). Desligar por spec própria quando todos os APKs estiverem atualizados.
@@ -32,7 +32,7 @@ public class OpcoesDoHub
         Id = m.Id,
         Jwks = Environment.GetEnvironmentVariable("HUB_JWKS") ?? "http://api:8080/.well-known/jwks.json",
         Nucleo = Environment.GetEnvironmentVariable("HUB_NUCLEO") ?? "http://api:8080",
-        Banco = Environment.GetEnvironmentVariable("HUB_BANCO") ?? "/data/db/notas.db",
+        Banco = Environment.GetEnvironmentVariable("HUB_BANCO") ?? "",
         AceitarAudienciaLegada = Environment.GetEnvironmentVariable("HUB_ACEITAR_AUDIENCIA_LEGADA") != "false",
         Versao = Environment.GetEnvironmentVariable("VERSAO") ?? "dev",
     };

@@ -1,5 +1,5 @@
-# Teste local do compose:
-#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+# Teste local do compose (o núcleo precisa do Postgres desde a spec 038, então liga o profile "publicar"):
+#   POSTGRES_SENHA=local docker compose -f docker-compose.yml -f docker-compose.local.yml --profile publicar up --build
 # Acesse http://localhost:8080
 # Sites publicados: http://<slug>.127-0-0-1.sslip.io:8080 (127-0-0-1.sslip.io resolve para 127.0.0.1)
 services:
@@ -13,6 +13,8 @@ services:
 
   api:
     environment:
+      # Sem HUB_BANCO_NUCLEO no .env, o banco postgres do container local, como superusuário.
+      - ConnectionStrings__Db=${HUB_BANCO_NUCLEO:-Host=notas-postgres;Database=postgres;Username=postgres;Password=${POSTGRES_SENHA:-}}
       - Sites__Dominio=127-0-0-1.sslip.io
       - Sites__Porta=8080
 

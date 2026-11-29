@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Notas.Api.Data;
 using Xunit;
@@ -8,31 +7,19 @@ namespace Notas.Api.Tests;
 /// <summary>Specs 037 e 038: o núcleo cria as próprias tabelas pelo modelo, sem migrações, e não toca no que não é dele.</summary>
 public class EsquemaNucleoTests : IDisposable
 {
-    private readonly string _arquivo = Path.Combine(Path.GetTempPath(), $"esquema_{Guid.NewGuid():N}.db");
+    private readonly Hub.Plugin.BancoDeTeste _banco = new();
 
     private AppDbContext Contexto() =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={_arquivo};Pooling=False").Options);
+        new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(_banco.Criar()).Options);
 
-    private object? Escalar(string sql)
-    {
-        using var c = new SqliteConnection($"Data Source={_arquivo};Pooling=False");
-        c.Open();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = sql;
-        return cmd.ExecuteScalar();
-    }
+    private object? Escalar(string sql) => _banco.Escalar(sql);
 
-    private List<string> Tabelas()
-    {
-        using var c = new SqliteConnection($"Data Source={_arquivo};Pooling=False");
-        c.Open();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name NOT LIKE 'sqlite_%' ORDER BY name";
-        using var r = cmd.ExecuteReader();
-        var nomes = new List<string>();
-        while (r.Read()) nomes.Add(r.GetString(0));
-        return nomes;
-    }
+    private List<string> Tabelas() => _banco.Lista(
+        "SELECT tablename::text FROM pg_tables WHERE schemaname = 'public' " +
+        "UNION SELECT indexname::text FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1");
+
+    private long Colunas(string tabela) =>
+        (long)Escalar($"SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '{tabela}'")!;
 
     [Fact]
     public void Banco_vazio_ganha_todas_as_tabelas_do_modelo()
@@ -50,7 +37,7 @@ public class EsquemaNucleoTests : IDisposable
     {
         using (var db = Contexto()) Hub.Plugin.Esquema.Garantir(db);
         var antes = Tabelas();
-        Escalar("INSERT INTO users (Id, Email, PasswordHash, CreatedAt) VALUES ('u1', 'a@example.com', 'x', '2026-01-01')");
+        Escalar("INSERT INTO users (\"Id\", \"Email\", \"PasswordHash\", \"CreatedAt\") VALUES ('u1', 'a@example.com', 'x', '2026-01-01Z')");
         using (var db = Contexto()) Hub.Plugin.Esquema.Garantir(db);
         Assert.Equal(antes, Tabelas());
         Assert.Equal(1L, Escalar("SELECT count(*) FROM users"));
@@ -59,24 +46,24 @@ public class EsquemaNucleoTests : IDisposable
     [Fact]
     public void Tabela_existente_ganha_a_coluna_que_falta_sem_perder_linhas()
     {
-        Escalar("CREATE TABLE core_plugins_estado (Id TEXT NOT NULL PRIMARY KEY)");
-        Escalar("INSERT INTO core_plugins_estado (Id) VALUES ('notas')");
+        Escalar("CREATE TABLE core_plugins_estado (\"Id\" text NOT NULL PRIMARY KEY)");
+        Escalar("INSERT INTO core_plugins_estado (\"Id\") VALUES ('notas')");
         using (var db = Contexto()) Hub.Plugin.Esquema.Garantir(db);
         Assert.Equal(1L, Escalar("SELECT count(*) FROM core_plugins_estado"));
         using var db2 = Contexto();
         var colunas = db2.Model.GetRelationalModel().Tables.Single(t => t.Name == "core_plugins_estado").Columns.Count();
-        Assert.Equal((long)colunas, Escalar("SELECT count(*) FROM pragma_table_info('core_plugins_estado')"));
+        Assert.Equal((long)colunas, Colunas("core_plugins_estado"));
     }
 
     [Fact]
     public void Tabelas_dos_plugins_e_o_historico_antigo_ficam_intactos()
     {
-        Escalar("CREATE TABLE notes (Id TEXT, Titulo TEXT)");
+        Escalar("CREATE TABLE notes (\"Id\" text, \"Titulo\" text)");
         Escalar("INSERT INTO notes VALUES ('n1', 'x')");
-        Escalar("CREATE TABLE \"__EFMigrationsHistory\" (MigrationId TEXT, ProductVersion TEXT)");
+        Escalar("CREATE TABLE \"__EFMigrationsHistory\" (\"MigrationId\" text, \"ProductVersion\" text)");
         Escalar("INSERT INTO \"__EFMigrationsHistory\" VALUES ('20261121185722_ExtracaoNotas', '9')");
         using (var db = Contexto()) Hub.Plugin.Esquema.Garantir(db);
-        Assert.Equal(2L, Escalar("SELECT count(*) FROM pragma_table_info('notes')"));
+        Assert.Equal(2L, Colunas("notes"));
         Assert.Equal(1L, Escalar("SELECT count(*) FROM notes"));
         Assert.Equal(1L, Escalar("SELECT count(*) FROM \"__EFMigrationsHistory\""));
     }
@@ -92,9 +79,5 @@ public class EsquemaNucleoTests : IDisposable
         });
     }
 
-    public void Dispose()
-    {
-        foreach (var f in new[] { _arquivo, _arquivo + "-wal", _arquivo + "-shm" })
-            if (File.Exists(f)) File.Delete(f);
-    }
+    public void Dispose() => _banco.Dispose();
 }

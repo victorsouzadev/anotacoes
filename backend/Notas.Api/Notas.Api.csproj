@@ -13,7 +13,10 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.3" />
+    <!-- Só para a cópia do banco SQLite dos apps publicados (Publicar); o hub fica no Postgres desde a spec 038. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.3" />
+    <!-- O provedor do SQLite fixava o EF em 9.0.3; sem ele, a versão fica explícita para os testes herdarem a mesma. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.3" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
   </ItemGroup>
 

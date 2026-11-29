@@ -1,6 +1,5 @@
 using System.Data.Common;
 using Hub.Plugin;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Xunit;
@@ -8,8 +7,8 @@ using Xunit;
 namespace Hub.Plugin.Sdk.Tests;
 
 /// <summary>
-/// Specs 037 e 038: o esquema sai do modelo, sem migrações, no SQLite e no Postgres. O Postgres só roda com
-/// <c>HUB_PG_TESTE</c> (uma connection string), como na CI; cada teste usa um schema próprio e o apaga no fim.
+/// Specs 037 e 038: o esquema sai do modelo, sem migrações, no Postgres de <see cref="BancoDeTeste.Servidor"/>; cada
+/// teste usa um schema próprio e o apaga no fim.
 /// </summary>
 public abstract class EsquemaTestes : IDisposable
 {
@@ -42,8 +41,6 @@ public abstract class EsquemaTestes : IDisposable
     protected abstract string ContarColunas(string tabela);
     protected abstract string ListarTabelas { get; }
     public abstract void Dispose();
-    protected virtual bool Disponivel => true;
-    private void Exigir() => Skip.IfNot(Disponivel, "HUB_PG_TESTE não definida");
 
     protected object? Escalar(string sql)
     {
@@ -68,10 +65,9 @@ public abstract class EsquemaTestes : IDisposable
 
     protected void CriarUsers() => Escalar("CREATE TABLE users (\"Id\" TEXT NOT NULL PRIMARY KEY, \"Email\" TEXT)");
 
-    [SkippableFact]
+    [Fact]
     public void Banco_vazio_ganha_as_tabelas_do_modelo_menos_users()
     {
-        Exigir();
         CriarUsers();
         using var db = Contexto();
         Esquema.Garantir(db);
@@ -80,10 +76,9 @@ public abstract class EsquemaTestes : IDisposable
         Assert.DoesNotContain(Tabelas(), t => t.StartsWith("__EFMigrationsHistory"));
     }
 
-    [SkippableFact]
+    [Fact]
     public void Subir_duas_vezes_nao_muda_nada()
     {
-        Exigir();
         CriarUsers();
         using (var db = Contexto()) Esquema.Garantir(db);
         var antes = Tabelas();
@@ -98,10 +93,9 @@ public abstract class EsquemaTestes : IDisposable
         Assert.Equal(1L, Convert.ToInt64(Escalar("SELECT count(*) FROM ex_notas")));
     }
 
-    [SkippableFact]
+    [Fact]
     public void Tabela_existente_ganha_as_colunas_que_faltam_sem_perder_linhas()
     {
-        Exigir();
         CriarUsers();
         Escalar("CREATE TABLE ex_notas (\"Id\" TEXT NOT NULL PRIMARY KEY, \"UserId\" TEXT NOT NULL)");
         Escalar("INSERT INTO ex_notas (\"Id\", \"UserId\") VALUES ('n1', 'u1')");
@@ -114,10 +108,9 @@ public abstract class EsquemaTestes : IDisposable
         Assert.Equal(0, n.Ordem);
     }
 
-    [SkippableFact]
+    [Fact]
     public void Tabelas_de_fora_e_historicos_antigos_ficam_intactos()
     {
-        Exigir();
         CriarUsers();
         Escalar("CREATE TABLE outra (\"Id\" TEXT, \"X\" TEXT)");
         Escalar("INSERT INTO outra VALUES ('o1', 'x')");
@@ -129,10 +122,9 @@ public abstract class EsquemaTestes : IDisposable
         Assert.Equal(1L, Convert.ToInt64(Escalar("SELECT count(*) FROM \"__EFMigrationsHistory_ex\"")));
     }
 
-    [SkippableFact]
+    [Fact]
     public void Script_nao_apaga_nem_altera_nada()
     {
-        Exigir();
         using var db = Contexto();
         var comandos = Esquema.Comandos(db).ToList();
         Assert.NotEmpty(comandos);
@@ -144,35 +136,14 @@ public abstract class EsquemaTestes : IDisposable
     }
 }
 
-public sealed class EsquemaSqliteTests : EsquemaTestes
-{
-    private readonly string _arquivo = Path.Combine(Path.GetTempPath(), $"esquema_{Guid.NewGuid():N}.db");
-    private string Cs => $"Data Source={_arquivo};Pooling=False";
-
-    protected override Ctx Contexto() => new(new DbContextOptionsBuilder<Ctx>().UseSqlite(Cs).Options);
-    protected override DbConnection Conexao() => new SqliteConnection(Cs);
-    protected override string ContarColunas(string t) => $"SELECT count(*) FROM pragma_table_info('{t}')";
-    protected override string ListarTabelas =>
-        "SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name NOT LIKE 'sqlite_%' ORDER BY name";
-
-    public override void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var f in new[] { _arquivo, _arquivo + "-wal", _arquivo + "-shm" })
-            try { if (File.Exists(f)) File.Delete(f); } catch (IOException) { }
-    }
-}
-
 public sealed class EsquemaPostgresTests : EsquemaTestes
 {
-    private static readonly string? Base = Environment.GetEnvironmentVariable("HUB_PG_TESTE");
+    private static readonly string Base = BancoDeTeste.Servidor;
     private readonly string _schema = $"t_{Guid.NewGuid():N}";
-    protected override bool Disponivel => !string.IsNullOrEmpty(Base);
     private string Cs => new NpgsqlConnectionStringBuilder(Base) { SearchPath = _schema, Pooling = false }.ConnectionString;
 
     public EsquemaPostgresTests()
     {
-        if (string.IsNullOrEmpty(Base)) return;
         using var c = new NpgsqlConnection(Base);
         c.Open();
         using var cmd = c.CreateCommand();
@@ -190,7 +161,6 @@ public sealed class EsquemaPostgresTests : EsquemaTestes
 
     public override void Dispose()
     {
-        if (string.IsNullOrEmpty(Base)) return;
         using var c = new NpgsqlConnection(Base);
         c.Open();
         using var cmd = c.CreateCommand();
@@ -203,13 +173,22 @@ public class ProvedorDoHubTests
 {
     private sealed class C(DbContextOptions<C> o) : DbContext(o);
 
-    [Theory]
-    [InlineData("/data/db/notas.db", "Microsoft.EntityFrameworkCore.Sqlite")]
-    [InlineData("Host=postgres;Database=hub;Username=notas", "Npgsql.EntityFrameworkCore.PostgreSQL")]
-    public void Escolhe_o_provedor_pelo_HUB_BANCO(string banco, string provedor)
+    [Fact]
+    public void HUB_BANCO_do_Postgres_usa_o_Npgsql()
     {
-        var o = new DbContextOptionsBuilder<C>().UsarBancoDoHub(new OpcoesDoHub { Id = "ex", Banco = banco });
+        var o = new DbContextOptionsBuilder<C>().UsarBancoDoHub(new OpcoesDoHub { Id = "ex", Banco = "Host=postgres;Database=hub;Username=notas" });
         using var db = new C((DbContextOptions<C>)o.Options);
-        Assert.Equal(provedor, db.Database.ProviderName);
+        Assert.Equal("Npgsql.EntityFrameworkCore.PostgreSQL", db.Database.ProviderName);
+    }
+
+    [Theory]
+    [InlineData("/data/db/notas.db")]
+    [InlineData("")]
+    public void HUB_BANCO_fora_do_Postgres_recusa_subir(string banco)
+    {
+        // Spec 038, T019: o SQLite saiu no SDK 2.0.0; um arquivo no HUB_BANCO não pode virar banco vazio novo.
+        var e = Assert.Throws<InvalidOperationException>(() =>
+            new DbContextOptionsBuilder<C>().UsarBancoDoHub(new OpcoesDoHub { Id = "ex", Banco = banco }));
+        Assert.Contains("Postgres", e.Message);
     }
 }

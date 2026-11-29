@@ -50,7 +50,7 @@ public sealed class ArquivoDoOps(IServiceProvider sp, ILogger<ArquivoDoOps> log)
             await TokensDoNucleo.GravarOps(s.ServiceProvider.GetRequiredService<AppDbContext>(),
                 s.ServiceProvider.GetRequiredService<ChavesDeAssinatura>(), s.ServiceProvider.GetRequiredService<IConfiguration>(), ct);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Npgsql.NpgsqlException)
         {
             log.LogWarning("Arquivo de tokens do ops: {Erro}", e.Message);
         }

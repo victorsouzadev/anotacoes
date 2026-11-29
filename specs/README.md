@@ -201,7 +201,7 @@ Fecha o SC-004 da 035 contando tudo. Status: **concluída**. Desenho da arquitet
 Pedido em 2026-11-21: núcleo e plug-ins saem do `notas.db` para o banco `hub` do `notas-postgres`, com o schema
 `nucleo` e um schema e um papel por plug-in. Fecha o risco aceito na 029–035 (separação só por convenção): agora o
 banco recusa o acesso às tabelas de outro dono. Janela feita em 2026-11-22, sem diferença na conferência. Status:
-**em uso; falta a limpeza** (T019 tira o SQLite, T020 docs). A Anotação não usa banco: guarda os lotes em arquivos (`data/plugins/dados/anotacao`) e continua assim (decisão do dono em 2026-11-28). O `notas.db` está parado desde 2026-11-22 e só serve de volta; o dono aceitou perder a volta (2026-11-28), e a T019 está liberada.
+**concluída** (a T019 tirou o SQLite em 2026-11-29). A Anotação não usa banco: guarda os lotes em arquivos (`data/plugins/dados/anotacao`) e sobe sem `HUB_BANCO` (decisão do dono em 2026-11-28). O `notas.db` está parado desde 2026-11-22 e segue só nos backups.
 
 | # | Feature | Depende de | Artefatos |
 |---|---|---|---|

@@ -49,10 +49,8 @@ public class AgenteNucleoTests : IClassFixture<AgenteNucleoTests.Fabrica>
             builder.ConfigureTestServices(s => s.AddSingleton<IDeployerDoAgente>(Deployer));
         }
 
-        // O construtor dos testes grava pelo EF: a conexão fica no pool e prende o arquivo no Windows.
         Task IAsyncLifetime.DisposeAsync()
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Delete(Lock);
             return base.DisposeAsync();
         }

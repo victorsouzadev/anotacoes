@@ -120,7 +120,7 @@ cat /opt/notas-vps/data/plugins/estado.json            # versão, anterior, no a
 docker logs notas-vps-deployer-1 --tail 80             # o que o deployer fez e por quê
 docker logs plugin-<id> --tail 80
 docker exec notas-caddy wget -qO- http://plugin-<id>:8080/<id>/api/health
-ls /opt/notas-vps/data/plugins/banco/                  # sem arquivo = o plug-in recebe o notas.db
+ls /opt/notas-vps/data/plugins/banco/                  # sem arquivo = o plug-in sobe sem HUB_BANCO (só arquivos, como a Anotação)
 docker exec notas-postgres psql -U postgres -d hub -c '\dn+'   # schemas e donos
 ```
 

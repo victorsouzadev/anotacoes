@@ -296,48 +296,16 @@ public class SdkTests : IAsyncLifetime
     [Fact]
     public void Banco_do_hub_usa_historico_proprio_e_aponta_tabelas_alheias()
     {
-        var banco = Path.Combine(_pasta, "notas.db");
-        var o = new DbContextOptionsBuilder<Contexto>().UsarBancoDoHub(new OpcoesDoHub { Id = "exemplo", Banco = banco });
+        var o = new DbContextOptionsBuilder<Contexto>().UsarBancoDoHub(
+            new OpcoesDoHub { Id = "exemplo", Banco = "Host=postgres;Database=hub;Username=exemplo" });
         using var db = new Contexto((DbContextOptions<Contexto>)o.Options);
         var m = Manifesto.Ler(Path.Combine(_pasta, "plugin.json"));
         Assert.Equal(["financas_transacoes"], Dados.TabelasForaDoDono(db.Model, m));
 
         var historico = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IHistoryRepository>();
         Assert.Contains("__EFMigrationsHistory_exemplo", historico.GetCreateIfNotExistsScript());
-
-        db.Database.OpenConnection();
-        using var cmd = db.Database.GetDbConnection().CreateCommand();
-        cmd.CommandText = "PRAGMA busy_timeout";
-        Assert.Equal(5000L, cmd.ExecuteScalar());
-        db.Database.CloseConnection();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-
-        // Spec 035: sem pool e com nova tentativa quando o banco responde ocupado.
-        Assert.Contains("Pooling=False", db.Database.GetConnectionString());
-        Assert.IsType<Dados.RetentativaDoHub>(db.Database.CreateExecutionStrategy());
-    }
-
-    [Fact]
-    public void Retentativa_tenta_de_novo_quando_o_banco_esta_ocupado()
-    {
-        var banco = Path.Combine(_pasta, "notas.db");
-        var o = new DbContextOptionsBuilder<Contexto>().UsarBancoDoHub(new OpcoesDoHub { Id = "exemplo", Banco = banco });
-        using var db = new Contexto((DbContextOptions<Contexto>)o.Options);
-        var vezes = 0;
-        var r = db.Database.CreateExecutionStrategy().Execute(() =>
-        {
-            if (++vezes < 3) throw new Microsoft.Data.Sqlite.SqliteException("database is locked", 5);
-            return "ok";
-        });
-        Assert.Equal(("ok", 3), (r, vezes));
-
-        vezes = 0;
-        Assert.ThrowsAny<Exception>(() => db.Database.CreateExecutionStrategy().Execute(() =>
-        {
-            vezes++;
-            throw new Microsoft.Data.Sqlite.SqliteException("no such table", 1);
-        }));
-        Assert.Equal(1, vezes);
+        // Nova tentativa do Npgsql em falha passageira (o Postgres reiniciando, conexão caída).
+        Assert.True(db.Database.CreateExecutionStrategy().RetriesOnFailure);
     }
 
     [Fact]

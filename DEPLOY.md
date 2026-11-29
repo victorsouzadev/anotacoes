@@ -663,8 +663,9 @@ para Windows" assim que existe um `versao.json` lá. Usa os mesmos segredos
 Feita em 2026-11-22: 52 tabelas e 5498 linhas, conferidas coluna a coluna. O núcleo lê `HUB_BANCO_NUCLEO` do `.env`
 (o `.env` de antes está em `/root/.config/env-antes-038`, as senhas em `/root/.config/notas-pg.env`).
 
-**Volta ao SQLite** (enquanto a limpeza T019 não rodar): tirar `HUB_BANCO_NUCLEO` do `.env`, apagar os arquivos de
-`data/plugins/banco/` e recriar o núcleo e os plug-ins. Os dados gravados no Postgres depois da janela não voltam.
+**Sem volta ao SQLite**: a T019 (2026-11-29) tirou o SQLite do núcleo, do SDK (2.0.0) e do deployer. O `notas.db` de
+22/11 continua em `data/db/` só como arquivo (e no backup enquanto existir); apagá-lo é decisão do dono. A volta agora
+é o backup do Postgres (`backups/pg-hub-<data>.dump`).
 
 Passos da janela, para referência (precisam de confirmação):
 

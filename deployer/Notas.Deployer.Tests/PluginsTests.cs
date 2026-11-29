@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notas.Deployer;
 using Xunit;
@@ -151,7 +150,7 @@ public class PluginsTests
     }
 
     [Fact]
-    public void Banco_do_plugin_vai_para_o_postgres_so_com_o_arquivo()
+    public void Banco_do_plugin_vem_do_arquivo_do_postgres()
     {
         var m = M("notas");
         var e = new EntradaLock("notas", "ghcr.io/x/hub-notas", "abc1234", true);
@@ -159,12 +158,10 @@ public class PluginsTests
         var cfg = new ConfiguracaoPlugins { Pasta = pasta, BancoNoHost = "/opt/h/data/db" };
         var s = new SincronizadorDePlugins(cfg, (_, _) => Task.FromResult(new Resultado(0, "", "")), new HttpClient(), NullLogger.Instance);
 
-        Assert.Contains("HUB_BANCO=/data/db/notas.db", s.ArgumentosRun(e, m, "s"));
-
         Directory.CreateDirectory(Path.GetDirectoryName(cfg.ArquivoBanco("notas"))!);
         File.WriteAllText(cfg.ArquivoBanco("notas"), "Host=notas-postgres;Database=hub;Username=notas;Password=x\n");
         Assert.Contains("HUB_BANCO=Host=notas-postgres;Database=hub;Username=notas;Password=x", s.ArgumentosRun(e, m, "s"));
-        Assert.Equal("/data/db/notas.db", cfg.BancoDo("outro"));
+        Assert.Null(cfg.BancoDo("outro"));
     }
 
     [Fact]
@@ -191,25 +188,6 @@ public class PluginsTests
         Assert.DoesNotContain("handle_path", c);
         Assert.DoesNotContain("uri strip_prefix", c);
     }
-
-    private static Dictionary<string, string> R(params (string chave, string tabela, string sql)[] x) =>
-        x.ToDictionary(t => t.chave, t => t.tabela + "\u001f" + t.sql);
-
-    [Fact]
-    public void Esquema_so_pode_mudar_nas_tabelas_do_dono()
-    {
-        var m = M(legadas: ["dieta_antiga", "pesos"]);
-        var antes = R(("table:notes", "notes", "CREATE TABLE notes(a)"), ("table:pesos", "pesos", "CREATE TABLE pesos(a)"));
-        var proprio = R(("table:notes", "notes", "CREATE TABLE notes(a)"), ("table:pesos", "pesos", "CREATE TABLE pesos(a,b)"),
-            ("table:dieta_x", "dieta_x", "CREATE TABLE dieta_x(a)"), ("table:__EFMigrationsHistory_dieta", "__EFMigrationsHistory_dieta", "x"),
-            ("index:ix_dieta", "dieta_x", "CREATE INDEX ..."), ("table:__EFMigrationsLock", "__EFMigrationsLock", "x"));
-        Assert.Empty(Plugins.MudancasForaDoDono(m, antes, proprio));
-
-        var invasor = R(("table:notes", "notes", "CREATE TABLE notes(a,b)"), ("table:pesos", "pesos", "CREATE TABLE pesos(a)"),
-            ("index:ix_users", "users", "CREATE INDEX ix_users"));
-        Assert.Equal(["notes", "users"], Plugins.MudancasForaDoDono(m, antes, invasor));
-        Assert.Equal(["notes"], Plugins.MudancasForaDoDono(m, antes, R(("table:pesos", "pesos", "CREATE TABLE pesos(a)"))));
-    }
 }
 
 public class SincronizadorTests : IDisposable
@@ -220,33 +198,23 @@ public class SincronizadorTests : IDisposable
     private Action? _aoSubir;
     private HttpStatusCode _health = HttpStatusCode.OK;
 
-    private string Banco => Path.Combine(_pasta, "notas.db");
+    private string Banco => Path.Combine(_pasta, "banco", "exemplo");
 
     public SincronizadorTests()
     {
-        Directory.CreateDirectory(_pasta);
-        Sql("CREATE TABLE notes(id TEXT); INSERT INTO notes VALUES ('nota-1');");
+        Directory.CreateDirectory(Path.Combine(_pasta, "banco"));
+        File.WriteAllText(Banco, "Host=notas-postgres;Database=hub;Username=exemplo;Password=x\n");
     }
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
         try { Directory.Delete(_pasta, true); } catch (IOException) { }
-    }
-
-    private void Sql(string sql)
-    {
-        using var c = new SqliteConnection($"Data Source={Banco};Pooling=False");
-        c.Open();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.ExecuteNonQuery();
     }
 
     private SincronizadorDePlugins Criar() => new(
         new ConfiguracaoPlugins
         {
-            Pasta = _pasta, ArquivoLock = Path.Combine(_pasta, "plugins.lock"), Banco = Banco, BancoNoHost = "/opt/notas-vps/data/db",
+            Pasta = _pasta, ArquivoLock = Path.Combine(_pasta, "plugins.lock"), BancoNoHost = "/opt/notas-vps/data/db",
             EsperaHealth = TimeSpan.FromSeconds(3),
         },
         (args, _) =>
@@ -309,7 +277,7 @@ public class SincronizadorTests : IDisposable
         var e = s.LerEstado()["exemplo"];
         Assert.True(e.NoAr);
         Assert.Equal("v1", e.Versao);
-        Assert.Single(Directory.GetFiles(Path.Combine(_pasta, "copias")));
+        Assert.Contains("HUB_BANCO=Host=notas-postgres;Database=hub;Username=exemplo;Password=x", Run());
         var segredo = Run().Single(a => a.StartsWith("HUB_SEGREDO_SERVICO="))["HUB_SEGREDO_SERVICO=".Length..];
         Assert.True(segredo.Length >= 40);
         Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(segredo))).ToLowerInvariant(),
@@ -325,26 +293,6 @@ public class SincronizadorTests : IDisposable
         var n = _chamadas.Count;
         await s.Sincronizar(Lock("v1"), default);
         Assert.DoesNotContain(_chamadas.Skip(n), a => a[0] == "pull");
-    }
-
-    [Fact]
-    public async Task Migracao_que_mexe_em_tabela_alheia_volta_tudo()
-    {
-        var s = Criar();
-        await s.Sincronizar(Lock("v1"), default);
-
-        _aoSubir = () => Sql("DROP TABLE notes; CREATE TABLE exemplo_x(a);");
-        await s.Sincronizar(Lock("v2"), default);
-
-        var e = s.LerEstado()["exemplo"];
-        Assert.Equal("v1", e.Versao);
-        Assert.Contains("notes", e.UltimaFalha);
-        Assert.Contains("hub-exemplo:v1", string.Join(' ', Run())); // voltou para a anterior
-        using var c = new SqliteConnection($"Data Source={Banco};Pooling=False");
-        c.Open();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT id FROM notes";
-        Assert.Equal("nota-1", cmd.ExecuteScalar());
     }
 
     [Fact]
@@ -379,5 +327,16 @@ public class SincronizadorTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_pasta, "caddy", "exemplo.caddy")));
         Assert.False(s.LerEstado()["exemplo"].Ativo);
         Assert.True(File.Exists(Banco));
+    }
+
+    [Fact]
+    public async Task Sem_conexao_do_postgres_sobe_sem_HUB_BANCO()
+    {
+        // Spec 038, T019: sem banco/<id> não há SQLite para cair. Quem só usa arquivos (a Anotação) sobe igual.
+        File.Delete(Banco);
+        var s = Criar();
+        await s.Sincronizar(Lock("v1"), default);
+        Assert.DoesNotContain(Run(), a => a.StartsWith("HUB_BANCO"));
+        Assert.True(s.LerEstado()["exemplo"].NoAr);
     }
 }

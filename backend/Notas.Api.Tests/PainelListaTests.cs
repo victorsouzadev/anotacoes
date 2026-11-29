@@ -102,7 +102,6 @@ public class FabricaDoPainel : TasksApiFactory, IAsyncLifetime
 
     Task IAsyncLifetime.DisposeAsync()
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(_pasta, true);
         return base.DisposeAsync();
     }

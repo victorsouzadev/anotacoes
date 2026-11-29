@@ -49,8 +49,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Deployment> Deployments => Set<Deployment>();
     public DbSet<SiteVariavel> SiteVariaveis => Set<SiteVariavel>();
 
-    // SQLite não guarda DateTimeKind — toda leitura do banco volta com Kind=Unspecified, mesmo
-    // que o valor gravado fosse UTC. Sem isso, o JSON de uma entidade recém-criada (ainda em
+    // Toda data do modelo é UTC: uma coluna sem fuso (timestamp sem time zone, ou o SQLite de antes
+    // da spec 038) volta com Kind=Unspecified, mesmo que o valor gravado fosse UTC. Sem isso, o JSON de uma entidade recém-criada (ainda em
     // memória) sai com "Z" no fim, mas a mesma entidade relida do banco (ex.: próximo GET) sai
     // sem "Z" — inconsistência que quebra parsers estritos de ISO 8601 como o do Android
     // (java.time.Instant.parse exige "Z"/offset). Força Kind=Utc em toda leitura, pra todo
@@ -89,14 +89,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.Hash).IsUnique();
         });
 
-        if (Database.IsNpgsql()) b.HasCollation("ci", locale: "und-u-ks-level2", provider: "icu", deterministic: false);
+        b.HasCollation("ci", locale: "und-u-ks-level2", provider: "icu", deterministic: false);
 
         b.Entity<User>(e =>
         {
             e.ToTable("users");
             e.HasIndex(u => u.Email).IsUnique();
-            // E-mail sem diferenciar maiúsculas: NOCASE no SQLite, colação ICU não determinística no Postgres (spec 038).
-            e.Property(u => u.Email).UseCollation(Database.IsNpgsql() ? "ci" : "NOCASE");
+            // E-mail sem diferenciar maiúsculas: colação ICU não determinística (spec 038).
+            e.Property(u => u.Email).UseCollation("ci");
         });
 
         b.Entity<RefreshToken>(e =>

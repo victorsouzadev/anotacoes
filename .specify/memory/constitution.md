@@ -90,7 +90,7 @@ plano com o motivo e a alternativa mais simples rejeitada.
 | Camada | Padrão |
 |---|---|
 | Frontend | Angular 21, standalone components, signals, rotas lazy por ferramenta |
-| Backend | ASP.NET Core 9 (núcleo) ou .NET 9+ (plug-ins), Minimal APIs, EF Core + Npgsql (SQLite só como volta da spec 038, até a limpeza) |
+| Backend | ASP.NET Core 9 (núcleo) ou .NET 9+ (plug-ins), Minimal APIs, EF Core + Npgsql (o SQLite saiu na spec 038, T019) |
 | Banco | Banco `hub` no `notas-postgres`: schema `nucleo` e um schema e um papel por plug-in; cada esquema é criado pelo `Esquema.Garantir` do SDK, sem migrações (specs 037 e 038) |
 | Núcleo | Login, contas, hub, Configurações (IA), Publicar e o registro de plug-ins; as demais ferramentas são plug-ins desde as specs 033 a 035 |
 | Plug-ins | Repositório `hub-<id>`, imagem no GHCR, `plugin.json`, `Hub.Plugin.Sdk` e `@grafite/ui` (specs 029 e 032) |

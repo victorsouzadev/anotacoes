@@ -31,7 +31,7 @@
 - [x] T018 Conferir cada ferramenta e as permissões entre papéis. Núcleo e os oito plug-ins com health ok; plug-in não lê `users` nem o schema de outro, e o núcleo lê a chave do AUVP
 
 ## Fase 7: Limpeza
-- [ ] T019 Tirar o SQLite do código do núcleo, do SDK e dos plug-ins
+- [x] T019 Tirar o SQLite do código do núcleo, do SDK e dos plug-ins — 2026-11-29: o núcleo só aceita a conexão do Postgres (os testes, inclusive os do Publicar, criam um banco por fábrica com o `BancoDeTeste` do SDK); o SDK 2.0.0 recusa `HUB_BANCO` sem `Host=` e perdeu `MigrarComBase`, a retentativa e o contador do SQLite; o deployer não copia nem retrata mais o `notas.db` e sobe sem `HUB_BANCO` o plug-in sem `banco/<id>` (a Anotação, que só usa arquivos); cada plug-in foi para o SDK 2.0.0 com os testes no Postgres, um PR por repositório. Ficam com SQLite, de propósito: o backup dos apps publicados (o banco é do app) e a `ferramentas/CopiaParaPostgres`, que serve de modelo para trazer apps de fora
 - [x] T020 Documentação: README, DEPLOY, constituição, specs 031 e 037 (a remoção do SQLite entra junto com a T019)
 
 ## Decisões de 2026-11-28
