@@ -8,7 +8,7 @@ treino: ghcr.io/victorsouzadev/hub-treino@4875580
 criativo: ghcr.io/victorsouzadev/hub-criativo@1d08bc0
 dieta: ghcr.io/victorsouzadev/hub-dieta@24b3748
 tarefas: ghcr.io/victorsouzadev/hub-tarefas@2bfe419
-anotacao: ghcr.io/victorsouzadev/hub-anotacao@997f4f5
+# anotacao: ghcr.io/victorsouzadev/hub-anotacao@997f4f5
 financas: ghcr.io/victorsouzadev/hub-financas@95c35bd
 notas: ghcr.io/victorsouzadev/hub-notas@21fa433
 agente: ghcr.io/victorsouzadev/hub-agente@0a7da90
