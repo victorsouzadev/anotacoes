@@ -263,8 +263,11 @@ Pedido em 2026-11-28, depois do primeiro uso real da 041. São três pacotes, to
 - **Funções novas**: voz transcrita pelo provedor de IA do hub, criar tarefas e resumo da manhã às 7h (só com a
   janela de 24 h aberta).
 
-Status: **implementada em PRs** (hub-whatsapp#5, #6 e #7, empilhados; hub-tarefas#3). Falta o merge e as versões no
-`plugins.lock`; depois, a validação do quickstart no celular (T021).
+Status: **no ar desde 2026-11-29** (whatsapp `bc6b438`, tarefas `8edd78b`).
+- O uso real pediu três correções: a resposta cortada, o prazo em UTC e a confirmação fingida. As três estão no ar, e
+  o assistente agora também edita tarefas (`tarefas_editar`).
+- Falta, do lado do dono: o resumo da manhã liga com `resumo liga`; os avisos fora da janela de 24 h esperam o modelo
+  `aviso_servidor` e uma forma de pagamento na conta de mensagens do número novo.
 
 [spec](042-melhorias-chatbot/spec.md) · [plano](042-melhorias-chatbot/plan.md)
 

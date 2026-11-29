@@ -122,9 +122,17 @@ temporárias e o contexto da IA só tem o que foi entregue.
 
 ## Phase 6: Polish
 
-- [ ] T021 Varredura de segredos do quickstart no banco e no log, incluindo uma transcrição, e a memória do contêiner
+- [X] T021 Varredura de segredos do quickstart no banco e no log, incluindo uma transcrição, e a memória do contêiner
   com o laço e um áudio (abaixo de 256 MB).
-- [ ] T022 Status da 042 em `specs/README.md`, a ajuda do plug-in, o `DEPLOY.md` e as tarefas marcadas aqui.
+  - 2026-11-29: zero ocorrências no banco (com 2 transcrições reais) e nos logs do `whatsapp` e do `tarefas` em 12 h.
+    O `whatsapp` ficou entre 102 e 131 MB, de 256 MB.
+  - Validado no celular: lida e digitando, botões, voz, respostas longas, consultas e avisos da vigia por texto.
+  - Correções que o uso real pediu:
+    - resposta da IA cortada no meio: `max_tokens` 4.096 e raciocínio curto (hub-whatsapp#9);
+    - prazo do `tarefas_criar` sem fuso, recusado pelo Postgres: vai em UTC (hub-tarefas#4);
+    - IA que fingia confirmação em texto para editar uma tarefa: `tarefas_editar` (hub-tarefas#5), edição com
+      botões e uma trava contra "responda SIM" sem ferramenta (hub-whatsapp#10).
+- [X] T022 Status da 042 em `specs/README.md`, a ajuda do plug-in, o `DEPLOY.md` e as tarefas marcadas aqui.
 
 ## Dependencies
 
