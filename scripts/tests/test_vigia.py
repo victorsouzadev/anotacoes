@@ -263,5 +263,103 @@ class Segredos(unittest.TestCase):
             self.assertEqual(os.listdir(d), ["vigia.json"])
 
 
+
+class RespostaHttp:
+    def __init__(self, status):
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+class WebhookFalso:
+    def __init__(self, status=200):
+        self.status = status
+        self.pedidos = []
+
+    def __call__(self, req, timeout=None):
+        self.pedidos.append(req)
+        if self.status is None:
+            raise vigia.urllib.error.URLError("sem rede")
+        if self.status >= 400:
+            raise vigia.urllib.error.HTTPError(req.full_url, self.status, "erro", {}, None)
+        return RespostaHttp(self.status)
+
+
+ENV_TESTE = {"WHATSAPP_SEGREDO_APP": "segredo-do-app", "WHATSAPP_NUMERO_ID": "123", "WHATSAPP_DESTINO": "+55 94 99103-5571"}
+QUATRO_E_DEZ = datetime(2026, 11, 29, 7, 10, tzinfo=timezone.utc)  # 4h10 em Brasília
+
+
+class TesteDiarioTests(unittest.TestCase):
+    """Spec 044: a vigia manda um 'ping-teste' assinado ao webhook e confere o arquivo do plug-in."""
+
+    def test_sai_uma_vez_por_dia_depois_das_4h_assinado(self):
+        estado, web = vigia.estado_vazio(), WebhookFalso()
+        self.assertEqual({}, vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ - timedelta(hours=1), web))
+        self.assertEqual([], web.pedidos)  # 3h10: ainda não
+        vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ, web)
+        vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ + CINCO, web)
+        self.assertEqual(1, len(web.pedidos))
+        req = web.pedidos[0]
+        corpo = json.loads(req.data)
+        msg = corpo["entry"][0]["changes"][0]["value"]["messages"][0]
+        self.assertEqual(("teste-e2e-2026-11-29", "5594991035571", "ping-teste"), (msg["id"], msg["from"], msg["text"]["body"]))
+        self.assertEqual(vigia.assinatura(req.data, "segredo-do-app"), req.get_header("X-hub-signature-256"))
+        self.assertTrue(req.full_url.endswith("/whatsapp/webhook"))
+
+    def test_pong_no_arquivo_nao_abre_incidente(self):
+        estado, web = vigia.estado_vazio(), WebhookFalso()
+        vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ, web)
+        arquivo = {"id": "teste-e2e-2026-11-29", "ok": True, "etapa": "resposta", "em": "x"}
+        self.assertEqual({}, vigia.rodar_teste(estado, ENV_TESTE, arquivo, QUATRO_E_DEZ + CINCO, web))
+        self.assertTrue(estado["testeDiario"]["conferido"])
+
+    def test_sem_resposta_abre_e_o_dia_seguinte_fecha(self):
+        estado, web = vigia.estado_vazio(), WebhookFalso()
+        vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ, web)
+        ontem = {"id": "teste-e2e-2026-11-28", "ok": True}
+        self.assertIn("o plug-in não respondeu", vigia.rodar_teste(estado, ENV_TESTE, ontem, QUATRO_E_DEZ + CINCO, web)[vigia.CHAVE_DO_TESTE])
+        # Duas conferências seguidas abrem o incidente (como os outros da 041); depois, o resto do dia sem aviso novo.
+        avisos = [vigia.avancar_estado(estado, vigia.rodar_teste(estado, ENV_TESTE, ontem, QUATRO_E_DEZ + n * CINCO, web),
+                                       QUATRO_E_DEZ + n * CINCO) for n in (1, 2, 3, 4)]
+        self.assertEqual([0, 1, 0, 0], [len(a) for a in avisos])
+        self.assertEqual("aberto", estado["incidentes"][vigia.CHAVE_DO_TESTE]["estado"])
+        # No dia seguinte o pedido sai, o motivo de ontem fica até a conferência, e o pong fecha.
+        amanha = QUATRO_E_DEZ + timedelta(days=1)
+        self.assertIn(vigia.CHAVE_DO_TESTE, vigia.rodar_teste(estado, ENV_TESTE, ontem, amanha, web))
+        ok = {"id": "teste-e2e-2026-11-30", "ok": True}
+        self.assertEqual({}, vigia.rodar_teste(estado, ENV_TESTE, ok, amanha + CINCO, web))
+
+    def test_espera_90_segundos_antes_de_conferir(self):
+        estado, web = vigia.estado_vazio(), WebhookFalso()
+        vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ, web)
+        self.assertEqual({}, vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ + timedelta(seconds=30), web))
+        self.assertFalse(estado["testeDiario"]["conferido"])
+
+    def test_webhook_com_erro_ou_fora_da_rede(self):
+        for status, motivo in ((401, "respondeu 401"), (None, "não respondeu")):
+            estado = vigia.estado_vazio()
+            problema = vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ, WebhookFalso(status))
+            self.assertIn(motivo, problema[vigia.CHAVE_DO_TESTE])
+
+    def test_plugin_que_parou_no_meio(self):
+        estado, web = vigia.estado_vazio(), WebhookFalso()
+        vigia.rodar_teste(estado, ENV_TESTE, None, QUATRO_E_DEZ, web)
+        arquivo = {"id": "teste-e2e-2026-11-29", "ok": False, "etapa": "resposta"}
+        self.assertIn("parou em resposta", vigia.rodar_teste(estado, ENV_TESTE, arquivo, QUATRO_E_DEZ + CINCO, web)[vigia.CHAVE_DO_TESTE])
+
+    def test_sem_o_segredo_nao_roda_nem_abre_incidente(self):
+        estado, web = vigia.estado_vazio(), WebhookFalso()
+        estado["testeDiario"] = {"dia": "2026-11-28", "motivo": "antigo", "conferido": True}
+        env = {k: v for k, v in ENV_TESTE.items() if k != "WHATSAPP_SEGREDO_APP"}
+        self.assertEqual({}, vigia.rodar_teste(estado, env, None, QUATRO_E_DEZ, web))
+        self.assertEqual({}, vigia.rodar_teste(estado, {**ENV_TESTE, "VIGIA_TESTE": "0"}, None, QUATRO_E_DEZ, web))
+        self.assertEqual([], web.pedidos)
+        self.assertNotIn("testeDiario", estado)
+
+
 if __name__ == "__main__":
     unittest.main()

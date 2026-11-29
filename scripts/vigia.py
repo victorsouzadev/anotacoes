@@ -5,10 +5,13 @@ Roda no cron do root, fora do hub, para avisar mesmo com o hub, o Postgres ou o 
   */5 * * * * [ -x /opt/notas-vps/scripts/vigia.py ] && /opt/notas-vps/scripts/vigia.py >> /var/log/notas-vigia.log 2>&1
 Estado em data/db/vigia.json (o plug-in whatsapp lê). Configuração do WhatsApp em data/plugins/env/whatsapp.env.
 Só a biblioteca padrão do Python 3. VIGIA_SEM_ENVIO=1 confere e grava sem mandar nada.
-Contrato: specs/041-assistente-whatsapp/contracts/vigia.md.
+Contrato: specs/041-assistente-whatsapp/contracts/vigia.md. O teste diário do WhatsApp (spec 044):
+specs/044-melhorias-chatbot-2/contracts/teste-diario.md; VIGIA_TESTE=0 desliga.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -365,6 +368,105 @@ def enviar_avisos(estado: dict, saem: list[dict], cfg: dict | None, janela: dict
     return log
 
 
+# ---------------------------------------------------------------- teste diário do WhatsApp (spec 044)
+
+HORA_DO_TESTE = 4            # a primeira rodada depois das 4h de Brasília
+ESPERA_DO_TESTE = timedelta(seconds=90)
+CHAVE_DO_TESTE = "whatsapp:teste"
+
+
+def precisa_do_teste(teste: dict | None, agora: datetime) -> str | None:
+    """O dia (aaaa-mm-dd, Brasília) se o teste de hoje ainda não saiu; senão None."""
+    local = agora.astimezone(BRASILIA)
+    dia = local.date().isoformat()
+    if local.hour < HORA_DO_TESTE or (teste or {}).get("dia") == dia:
+        return None
+    return dia
+
+
+def corpo_do_teste(cfg: dict, dia: str) -> bytes:
+    """O mesmo formato que a Meta manda, com uma mensagem de texto 'ping-teste' do número do dono."""
+    mensagem = {"id": f"teste-e2e-{dia}", "from": cfg["destino"], "timestamp": "0", "type": "text",
+                "text": {"body": "ping-teste"}}
+    corpo = {"object": "whatsapp_business_account", "entry": [{"changes": [{"field": "messages", "value": {
+        "metadata": {"phone_number_id": cfg["numero_id"]}, "messages": [mensagem]}}]}]}
+    return json.dumps(corpo, separators=(",", ":")).encode()
+
+
+def assinatura(corpo: bytes, segredo: str) -> str:
+    return "sha256=" + hmac.new(segredo.encode(), corpo, hashlib.sha256).hexdigest()
+
+
+def teste_enviado(teste: dict | None, dia: str, http: int | None, agora: datetime) -> dict:
+    """Registra o pedido. O motivo de ontem fica até a conferência, para o incidente não fechar e reabrir à toa."""
+    novo = {"dia": dia, "id": f"teste-e2e-{dia}", "enviadoEm": iso(agora), "http": http,
+            "conferido": False, "motivo": (teste or {}).get("motivo")}
+    if http != 200:
+        novo.update(conferido=True, motivo="o webhook não respondeu" if http is None else f"o webhook respondeu {http}")
+    return novo
+
+
+def conferir_teste(teste: dict | None, arquivo: dict | None, agora: datetime) -> dict | None:
+    """Depois de 90 s, lê o arquivo que o plug-in grava: { id, ok, etapa, em }."""
+    if not teste or teste.get("conferido"):
+        return teste
+    enviado = ler_iso(teste.get("enviadoEm"))
+    if enviado and agora - enviado < ESPERA_DO_TESTE:
+        return teste
+    if not arquivo or arquivo.get("id") != teste["id"]:
+        motivo = "o plug-in não respondeu"
+    elif arquivo.get("ok") is not True:
+        motivo = f"o plug-in parou em {arquivo.get('etapa') or '?'}"
+    else:
+        motivo = None
+    return {**teste, "conferido": True, "motivo": motivo}
+
+
+def problema_do_teste(teste: dict | None) -> dict[str, str]:
+    motivo = (teste or {}).get("motivo")
+    return {CHAVE_DO_TESTE: f"o teste diário do WhatsApp falhou: {motivo}"} if motivo else {}
+
+
+def config_do_teste(env: dict[str, str]) -> dict | None:
+    """Sem o App Secret no ambiente da vigia, o teste não roda (e não abre incidente)."""
+    segredo = env.get("WHATSAPP_SEGREDO_APP", "")
+    numero_id = env.get("WHATSAPP_NUMERO_ID", "")
+    destino = re.sub(r"\D", "", env.get("WHATSAPP_DESTINO", ""))
+    if env.get("VIGIA_TESTE") == "0" or not (segredo and numero_id and destino):
+        return None
+    return {"segredo": segredo, "numero_id": numero_id, "destino": destino,
+            "url": env.get("VIGIA_WEBHOOK_URL") or "https://cerebro.vsitefy.com.br/whatsapp/webhook"}
+
+
+def postar_teste(url: str, corpo: bytes, assinado: str, abrir=urllib.request.urlopen) -> int | None:
+    req = urllib.request.Request(url, data=corpo, method="POST", headers={
+        "Content-Type": "application/json", "X-Hub-Signature-256": assinado, "User-Agent": "notas-vigia"})
+    try:
+        with abrir(req, timeout=15) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return None
+
+
+def rodar_teste(estado: dict, env: dict[str, str], arquivo: dict | None, agora: datetime,
+                abrir=urllib.request.urlopen) -> dict[str, str]:
+    """Uma rodada: confere o pedido anterior, manda o de hoje se for a hora e devolve o problema, se houver."""
+    cfg = config_do_teste(env)
+    if cfg is None:
+        estado.pop("testeDiario", None)
+        return {}
+    teste = conferir_teste(estado.get("testeDiario"), arquivo, agora)
+    dia = precisa_do_teste(teste, agora)
+    if dia:
+        corpo = corpo_do_teste(cfg, dia)
+        teste = teste_enviado(teste, dia, postar_teste(cfg["url"], corpo, assinatura(corpo, cfg["segredo"]), abrir), agora)
+    if teste is not None:
+        estado["testeDiario"] = teste
+    return problema_do_teste(teste)
+
+
 # ---------------------------------------------------------------- configuração e coleta (efeitos)
 
 def ler_env(caminho: str) -> dict[str, str]:
@@ -475,6 +577,10 @@ def principal() -> int:
            **{k: v for k, v in os.environ.items() if k.startswith("VIGIA_")}}
     estado = ler_json(caminho) or estado_vazio()
     vistos, estado["fotografia"] = coletar(base, env, agora)
+    arquivo_teste = ler_json(os.environ.get("VIGIA_ARQUIVO_TESTE", os.path.join(base, "data/db/whatsapp-teste.json")))
+    # Com o hub fora do ar o teste não diz nada novo: fica o resultado anterior e o pedido sai na próxima rodada.
+    vistos.update(problema_do_teste(estado.get("testeDiario")) if "hub" in vistos
+                  else rodar_teste(estado, env, arquivo_teste, agora))
     novos = avancar_estado(estado, vistos, agora)
     log = [f"{len(novos)} aviso(s) novo(s)"] if novos else []
     if env.get("VIGIA_SEM_ENVIO") != "1":
