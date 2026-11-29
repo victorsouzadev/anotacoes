@@ -75,7 +75,7 @@ Todas têm `checklists/requirements.md`.
 - Corrigido: 026 prometia HEIC no requisito e a pesquisa decidiu não suportar (requisito ajustado); 023 não declarava a dependência da 018 (declarado).
 - Corrigido: a página de consentimento da 028 não pode ficar sob `/cerebro`, porque o Caddy manda todo `/cerebro/*` para o serviço; ficou em `/autorizar`.
 - Única exceção à constituição: 028 implementa um servidor OAuth próprio (Princípio VIII), justificada na tabela "Complexity Tracking" do plano.
-- Fora de todas as specs, de propósito: cópia de backup fora da VPS, OAuth nos MCPs dos apps e no `/ops`, tombstone de categorias de tarefas (limitação aceita na 004).
+- Fora de todas as specs, de propósito: cópia de backup fora da VPS, OAuth nos MCPs dos apps e no `/ops` (o `/ops` segue aceitando o token no cabeçalho e no `?key=`, decisão do dono em 2026-11-28), tombstone de categorias de tarefas (limitação aceita na 004).
 
 ## Lacunas encontradas no levantamento
 
@@ -201,7 +201,7 @@ Fecha o SC-004 da 035 contando tudo. Status: **concluída**. Desenho da arquitet
 Pedido em 2026-11-21: núcleo e plug-ins saem do `notas.db` para o banco `hub` do `notas-postgres`, com o schema
 `nucleo` e um schema e um papel por plug-in. Fecha o risco aceito na 029–035 (separação só por convenção): agora o
 banco recusa o acesso às tabelas de outro dono. Janela feita em 2026-11-22, sem diferença na conferência. Status:
-**em uso; falta a limpeza** (T019 tira o SQLite, T020 docs). A Anotação ainda está no `notas.db`.
+**em uso; falta a limpeza** (T019 tira o SQLite, T020 docs). A Anotação não usa banco: guarda os lotes em arquivos (`data/plugins/dados/anotacao`) e continua assim (decisão do dono em 2026-11-28). O `notas.db` está parado desde 2026-11-22 e só serve de volta; o dono aceitou perder a volta (2026-11-28), e a T019 está liberada.
 
 | # | Feature | Depende de | Artefatos |
 |---|---|---|---|

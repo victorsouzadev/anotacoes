@@ -33,3 +33,13 @@
 ## Fase 7: Limpeza
 - [ ] T019 Tirar o SQLite do código do núcleo, do SDK e dos plug-ins
 - [x] T020 Documentação: README, DEPLOY, constituição, specs 031 e 037 (a remoção do SQLite entra junto com a T019)
+
+## Decisões de 2026-11-28
+
+- **T019 liberada**: o dono aceitou perder a volta para o SQLite. O `notas.db` não muda desde 2026-11-22 (60 tabelas,
+  4,8 MB) e segue nos backups. Antes de tirar o código, a última cópia do `notas.db` fica no backup externo. O SQLite
+  dos sites do Publicar (`app.db` de cada site) fica: é recurso da ferramenta, não a volta.
+- **Anotação continua em arquivos** (`documents.jsonl`, `claude_proposals.jsonl` e `manual_review.jsonl` em
+  `data/plugins/dados/anotacao`), sem schema no Postgres.
+- **Sobras apagadas na VPS**: `data/anotacao` (cópia idêntica da pasta do plug-in) e `ANOTACAO_USUARIOS` do `.env` do
+  núcleo (o plug-in usa `Anotacao__Usuarios` no próprio `.env`). O `.env` anterior ficou em `.env.bak-20261128`.
