@@ -21,14 +21,16 @@ SAIDA=$(mktemp)
 RESTAURO=$(mktemp -d)
 trap 'rm -f "$SAIDA"; rm -rf "$RESTAURO"' EXIT
 
-if ! restic check --read-data-subset=10% --quiet >"$SAIDA" 2>&1; then
+abrir_repositorio "$SAIDA" || falhar "abrir o repositório: $(tail -n 1 "$SAIDA")"
+
+if ! rodar_restic check --read-data-subset=10% --quiet >"$SAIDA" 2>&1; then
   falhar "restic check: $(tail -n 1 "$SAIDA")"
 fi
 
-INSTANTANEO=$(restic snapshots --tag notas-vps --latest 1 --json 2>/dev/null | jq -r '.[-1].short_id // ""')
+INSTANTANEO=$(rodar_restic snapshots --tag notas-vps --latest 1 --json 2>/dev/null | jq -r '.[-1].short_id // ""')
 [ -n "$INSTANTANEO" ] || falhar "nenhum instantâneo com a tag notas-vps"
 
-if ! restic restore "$INSTANTANEO" --target "$RESTAURO" --include "$BACKUPS/notas-*.db" --quiet >"$SAIDA" 2>&1; then
+if ! rodar_restic restore "$INSTANTANEO" --target "$RESTAURO" --include "$BACKUPS/notas-*.db" --quiet >"$SAIDA" 2>&1; then
   falhar "restic restore: $(tail -n 1 "$SAIDA")"
 fi
 

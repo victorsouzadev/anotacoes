@@ -58,6 +58,27 @@ travar() {
 
 agora_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
+# O restic espera o rclone responder por 1 min, e o Google Drive às vezes demora mais: a cópia de 2026-11-26 e a
+# conferência de 2026-11-29 caíram com "error talking HTTP to rclone ... context deadline exceeded" exatamente
+# 1 min depois de começar. Com repositório rclone: a espera sobe para 5 min.
+RCLONE_ESPERA="${NOTAS_RCLONE_ESPERA:-5m}"
+ESPERA_NOVA_TENTATIVA="${NOTAS_BACKUP_ESPERA:-300}"
+
+rodar_restic() {
+  case "${RESTIC_REPOSITORY:-}" in
+    rclone:*) restic -o rclone.timeout="$RCLONE_ESPERA" "$@" ;;
+    *) restic "$@" ;;
+  esac
+}
+
+# abrir_repositorio <arquivo de saída>: confere que o repositório abre antes do trabalho; se não abrir, espera
+# ESPERA_NOVA_TENTATIVA segundos e tenta mais uma vez. A saída da última tentativa fica no arquivo.
+abrir_repositorio() {
+  rodar_restic cat config >"$1" 2>&1 && return 0
+  sleep "$ESPERA_NOVA_TENTATIVA"
+  rodar_restic cat config >"$1" 2>&1
+}
+
 # Lê o estado atual; ausente ou inválido vira {}.
 _estado_atual() {
   jq -c '. // {}' "$ESTADO_EXTERNO" 2>/dev/null || echo '{}'

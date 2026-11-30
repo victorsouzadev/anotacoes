@@ -129,6 +129,9 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
    `.env`, cifrados na VPS e enviados para a pasta `notas-vps-backup` do Google Drive, com retenção de 7 diárias, 4 semanais e 6 mensais. A conferência de domingo lê
    10% dos dados remotos e restaura o `notas.db` mais recente para rodar `PRAGMA integrity_check`. O estado
    fica em `data/db/backup-externo.json`; o hub avisa com 36 h sem cópia externa ou 8 dias sem conferência.
+   Com repositório `rclone:` os scripts esperam o rclone por até 5 min (`-o rclone.timeout=5m`; o padrão de 1 min
+   derrubou a cópia de 26/11 e a conferência de 29/11/2026) e, se o repositório não abrir, esperam mais 5 min e
+   tentam de novo uma vez. `NOTAS_RCLONE_ESPERA` e `NOTAS_BACKUP_ESPERA` (segundos) no `notas-backup.env` mudam isso.
 
    **Restaurar tudo numa máquina nova** (ensaiar a cada 6 meses; anote a data abaixo):
    ```bash
