@@ -301,3 +301,25 @@ Status: **mergeada em 2026-11-29** (whatsapp `f574172`, tarefas `9d6165a`, finan
 Falta, do lado do dono: aprovar o modelo `aviso_hub` e pôr a forma de pagamento na conta de mensagens.
 
 [spec](044-melhorias-chatbot-2/spec.md) · [plano](044-melhorias-chatbot-2/plan.md)
+
+Correção de 2026-11-29, depois da avaliação de uma conversa em que um lembrete se perdeu (whatsapp `e2ff4f3`, contrato
+na 042):
+- um pedido novo não cancela a confirmação aberta;
+- o histórico vai para a IA com registros neutros;
+- a trava pega "vou agendar";
+- a última rodada da IA pede a resposta.
+
+## Melhorias do assistente no WhatsApp, terceira rodada (045)
+
+Pedido em 2026-11-29: as 7 sugestões tiradas das conversas reais de 28 e 29/11.
+- **Agenda**: `tarefas_agenda` responde "meus lembretes amanhã" numa consulta.
+- **Falhas**: a IA que falha é tentada de novo uma vez, e o erro de gravação sai em português, dizendo se pode ter
+  gravado.
+- **Áudio**: transcrição sem raciocínio, com o modelo opcional `WHATSAPP_IA_MODELO_AUDIO` e o tempo na tela.
+- **Vários pedidos**: até 3 gravações numa confirmação.
+- **Adiar**: o lembrete com *+1 hora* e *Amanhã*.
+- **Lista de tarefas**: "minhas tarefas?" vira lista, e cada tarefa tem *Concluir*, *Amanhã* e *Próxima semana*.
+
+Status: **implementada, em PR** (hub-tarefas e hub-whatsapp).
+
+[spec](045-melhorias-chatbot-3/spec.md) · [plano](045-melhorias-chatbot-3/plan.md)
