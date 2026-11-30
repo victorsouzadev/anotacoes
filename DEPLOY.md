@@ -239,7 +239,9 @@ A porta 80/443 do host já pertence ao nginx-proxy-manager (NPM), usado pelo con
         o teste diário (spec 044);
       - spec 044, no plug-in: `WHATSAPP_MODELO_AVISO` (o modelo `aviso_hub`, abaixo; vazio, os avisos fora da janela
         esperam a próxima mensagem do dono), `WHATSAPP_IA_PRECO_MILHAO` (US$ por milhão de tokens quando o provedor não
-        informa o custo, padrão `0.5`) e `WHATSAPP_DOLAR` (câmbio da tela, padrão `5.5`).
+        informa o custo, padrão `0.5`) e `WHATSAPP_DOLAR` (câmbio da tela, padrão `5.5`);
+      - spec 045, opcional: `WHATSAPP_IA_MODELO_AUDIO` (modelo só para transcrever áudio na OpenRouter; vazio, vale o
+        modelo da IA do dono). A tela mostra o tempo médio da transcrição para decidir se vale a pena.
 
       Os limites mudam com `VIGIA_DISCO_MAX`, `VIGIA_MEMORIA_MIN_MB`, `VIGIA_SWAP_MIN_LIVRE`, `VIGIA_BACKUP_MAX_H`,
       `VIGIA_TETO_24H` e `VIGIA_IGNORAR` (nomes de contêiner separados por espaço), no mesmo arquivo.
