@@ -9,9 +9,18 @@ Complementa o [contrato da 041](../../041-assistente-whatsapp/contracts/conversa
    transcrição, a resposta é "Não consegui ouvir o áudio agora; mande por texto." Outros tipos de mídia continuam com
    "Por enquanto eu só entendo texto e voz."
 2. **Botão** (novo):
-   - `conf:<id>:gravar` executa a confirmação `<id>`, se for a aberta. Senão, a resposta é "venceu ou já foi usada".
-   - `conf:<id>:cancelar` cancela, com a resposta "Cancelei: <resumo>."
-3. **Confirmação aberta** (041): SIM executa. Qualquer outra coisa cancela e segue.
+   - `conf:<id>:gravar` executa a confirmação `<id>`, se ela ainda estiver aberta. Senão, a resposta é "venceu ou já foi usada".
+   - `conf:<id>:cancelar` cancela só a `<id>`, com a resposta "Cancelei: <resumo>."
+3. **Confirmação aberta** (041): SIM executa a mais recente no prazo; "não" ou "cancela" cancela a mais recente. As duas
+   respostas lembram a próxima que ainda espera ("Ainda espera sua resposta: <resumo>.").
+   - **Mudou em 2026-11-29** (correção depois da 044): outra mensagem **não** cancela mais a confirmação aberta. Na VPS,
+     dois áudios seguidos fizeram o segundo cancelar o primeiro, e o Gravar dele respondeu "venceu". Agora cada
+     confirmação vale pelos próprios botões até vencer. Um pedido novo sobre o mesmo item (mesma ferramenta e mesmo
+     título, id ou descrição) é correção e troca o anterior: "Troquei o pedido anterior (<resumo>) por este."
+   - No histórico que vai à IA, os textos de confirmação do hub viram registros neutros ("[o hub pediu confirmação…]",
+     "[gravado…]", "[cancelado…]"), para a IA não imitar a frase "Vou gravar…" sem chamar a ferramenta.
+   - Texto da IA que promete gravar sem chamar a ferramenta ("vou agendar", "agendei"…) ganha uma segunda rodada pedindo a
+     chamada; sem ela, a trava responde que nada foi gravado.
 4. **Comandos sem IA**: os da 041 e os novos abaixo.
 5. **Com IA**: o laço de ferramentas ([ia-ferramentas.md](ia-ferramentas.md)), com o teto diário.
 
