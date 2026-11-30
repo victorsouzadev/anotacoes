@@ -85,6 +85,37 @@ else
   echo "pulado - estado da cópia externa (jq ausente)"
 fi
 
+# ---- espera do rclone e nova tentativa (restic falso no PATH) ----
+mkdir -p "$TMP/bin"
+cat > "$TMP/bin/restic" <<'FALSO'
+#!/bin/sh
+echo "$*" >> "$CHAMADAS"
+n=$(wc -l < "$CHAMADAS")
+[ "$n" -gt "$FALHAR_ATE" ] && exit 0
+echo "Fatal: unable to open repository: context deadline exceeded" >&2
+exit 1
+FALSO
+chmod +x "$TMP/bin/restic"
+PATH_ANTIGO=$PATH; PATH="$TMP/bin:$PATH"
+export CHAMADAS="$TMP/chamadas"
+ESPERA_NOVA_TENTATIVA=0
+
+RESTIC_REPOSITORY=rclone:gdrive:x; : > "$CHAMADAS"; export FALHAR_ATE=0
+rodar_restic snapshots --json
+confere "rclone: espera de 5 min" "$(cat "$CHAMADAS")" "-o rclone.timeout=5m snapshots --json"
+RESTIC_REPOSITORY=s3:x; : > "$CHAMADAS"
+rodar_restic snapshots --json
+confere "outro repositório: sem a opção do rclone" "$(cat "$CHAMADAS")" "snapshots --json"
+
+RESTIC_REPOSITORY=rclone:gdrive:x
+: > "$CHAMADAS"; FALHAR_ATE=1
+if abrir_repositorio "$TMP/saida"; then ok "abre na segunda tentativa"; else falha "abre na segunda tentativa"; fi
+confere "tentou duas vezes" "$(wc -l < "$CHAMADAS" | tr -d ' ')" "2"
+: > "$CHAMADAS"; FALHAR_ATE=2
+if abrir_repositorio "$TMP/saida"; then falha "desiste depois de duas"; else ok "desiste depois de duas"; fi
+confere "guarda o erro da última tentativa" "$(tail -n 1 "$TMP/saida")" "Fatal: unable to open repository: context deadline exceeded"
+PATH=$PATH_ANTIGO; unset RESTIC_REPOSITORY
+
 # ---- configuração ----
 NOTAS_BACKUP_CONFIG="$TMP/nao-existe.env"; CONFIG="$NOTAS_BACKUP_CONFIG"
 if carregar_config 2>/dev/null; then falha "recusa configuração ausente"; else ok "recusa configuração ausente"; fi
