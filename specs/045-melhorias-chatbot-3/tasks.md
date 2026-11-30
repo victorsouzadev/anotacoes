@@ -52,8 +52,8 @@
 ## Phase 9: Polish
 
 - [x] T020 [P] README do hub-whatsapp e do hub-tarefas
-- [ ] T021 Testes em Linux com Postgres, também em modo invariante, e PRs nos dois plug-ins
-- [ ] T022 `plugins.lock`, `specs/README.md`, `README.md` e `CLAUDE.md` no núcleo
+- [x] T021 Testes em Linux com Postgres, também em modo invariante, e PRs nos dois plug-ins
+- [x] T022 `plugins.lock`, `specs/README.md`, `README.md` e `CLAUDE.md` no núcleo
 - [ ] T023 (dono) Validar no celular pelo quickstart.md
 
 ## Dependencies

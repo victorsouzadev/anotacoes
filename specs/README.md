@@ -320,6 +320,6 @@ Pedido em 2026-11-29: as 7 sugestões tiradas das conversas reais de 28 e 29/11.
 - **Adiar**: o lembrete com *+1 hora* e *Amanhã*.
 - **Lista de tarefas**: "minhas tarefas?" vira lista, e cada tarefa tem *Concluir*, *Amanhã* e *Próxima semana*.
 
-Status: **implementada, em PR** (hub-tarefas e hub-whatsapp).
+Status: **mergeada em 2026-11-29** (tarefas `3b9a181`, whatsapp `2bb5a12`).
 
 [spec](045-melhorias-chatbot-3/spec.md) · [plano](045-melhorias-chatbot-3/plan.md)
