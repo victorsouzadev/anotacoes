@@ -323,3 +323,16 @@ Pedido em 2026-11-29: as 7 sugestões tiradas das conversas reais de 28 e 29/11.
 Status: **mergeada em 2026-11-29** (tarefas `3b9a181`, whatsapp `2bb5a12`).
 
 [spec](045-melhorias-chatbot-3/spec.md) · [plano](045-melhorias-chatbot-3/plan.md)
+
+## Canais: painel dos canais de vídeo (046)
+
+Pedido em 2026-11-30: um painel dos canais de vídeo no hub, começando pelo Topete Sabido e aberto a outros canais e
+plataformas. Plug-in novo `hub-canais`:
+- **Coleta** dos dados públicos do YouTube (de hora em hora nas primeiras 50 h de cada vídeo, depois diária).
+- **Resumo**, **Vídeos** (views em 48 h comparadas com a mediana), **Calendário**, **Leituras** e **Passos**.
+- **Metas** oficiais de monetização (YouTube e TikTok) e metas próprias, com previsão.
+- **MCP** `/canais/mcp` com 12 ferramentas `canais_*`. Só lê das plataformas.
+
+Status: **entrega 1 em revisão** (canais `0e438c1`). Entregas 2 (Studio) e 3 (videofab avisa o hub) depois.
+
+[spec](046-canais/spec.md) · [documentação do plug-in](https://github.com/victorsouzadev/hub-canais/blob/main/docs/CANAIS.md)
