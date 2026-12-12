@@ -79,7 +79,7 @@ export class ThemeService {
     this.apply();
   }
 
-  /** true quando a paleta ativa tem alternância dia/noite (Grafite e Monocromático). */
+  /** true quando a paleta ativa tem alternância dia/noite (Grafite, Fábrica e Monocromático). */
   isMono(): boolean {
     return findTheme(this.paletteId()).supportsDayNight;
   }

@@ -1,7 +1,7 @@
 /**
  * Catálogo de temas visuais do site. Cada tema é um conjunto de tokens (cores, fontes,
  * raios, sombras) aplicado via CSS custom properties em `document.documentElement`.
- * Só o "Grafite" e o "Monocromático" têm variação dia/noite — os demais têm uma única paleta.
+ * Só o "Grafite", a "Fábrica" e o "Monocromático" têm variação dia/noite — os demais têm uma única paleta.
  */
 
 export interface ThemeTokens {
@@ -243,6 +243,30 @@ export const THEMES: ThemeDef[] = [
       shadowSm: 'none',
       shadow: 'none',
       shadowLg: '0 12px 32px rgba(0,0,0,0.5)',
+    }),
+  },
+
+  // Fábrica (o visual do plug-in Fábrica: superfícies do Grafite, cantos grandes e blocos coloridos no início) ----
+  {
+    id: 'fabrica',
+    name: 'Fábrica',
+    supportsDayNight: true,
+    preview: { bg: '#121514', accent: '#2B4FB0', text: '#E6EAE7' },
+    light: build({
+      bg: '#F4F5F2', card: '#FFFFFF', text: '#1E2523', textMuted: '#5E6865',
+      accent: '#2E5E5A', accentDark: '#224744', accentSoft: '#E2ECEA', accentContrast: '#FFFFFF',
+      border: '#DFE3DF', positivo: '#2F7D4F', negativo: '#B3403A', atencao: '#9A5D0C',
+      fontHeading: GRAFITE_DISPLAY, fontBody: GRAFITE_SANS,
+      radius: '18px', radiusSm: '14px', radiusLg: '28px', radiusCard: '28px',
+      shadowSm: 'none', shadow: '0 8px 24px rgba(30,37,35,0.10)', shadowLg: '0 12px 32px rgba(30,37,35,0.14)',
+    }),
+    dark: build({
+      bg: '#121514', card: '#1A1E1D', text: '#E6EAE7', textMuted: '#9AA4A0',
+      accent: '#7FB5AE', accentDark: '#A3CDC7', accentSoft: '#1F3331', accentContrast: '#121514',
+      border: '#2A302E', positivo: '#6FCF97', negativo: '#F08A84', atencao: '#F0B860',
+      fontHeading: GRAFITE_DISPLAY, fontBody: GRAFITE_SANS,
+      radius: '18px', radiusSm: '14px', radiusLg: '28px', radiusCard: '28px',
+      shadowSm: 'none', shadow: '0 8px 24px rgba(0,0,0,0.35)', shadowLg: '0 12px 32px rgba(0,0,0,0.5)',
     }),
   },
 

@@ -228,6 +228,35 @@ const TOOLS: ToolCard[] = [
     @media (max-width: 760px) {
       .content { padding: 28px 16px; }
     }
+
+    /* Tema "Fábrica": blocos grandes em grade de dois, coloridos, com texto branco. As cores são as do plug-in, iguais
+       no claro e no escuro, escolhidas para o branco ter contraste de pelo menos 4,5:1. */
+    :host-context([data-app-theme="fabrica"]) .page { background: transparent; }
+    :host-context([data-app-theme="fabrica"]) .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    :host-context([data-app-theme="fabrica"]) .tool-card-wrapper { height: 100%; --bloco: #2b4fb0; }
+    :host-context([data-app-theme="fabrica"]) .tool-card-wrapper:nth-child(5n + 2) { --bloco: #4b3c9e; }
+    :host-context([data-app-theme="fabrica"]) .tool-card-wrapper:nth-child(5n + 3) { --bloco: #b4571e; }
+    :host-context([data-app-theme="fabrica"]) .tool-card-wrapper:nth-child(5n + 4) { --bloco: #2e7d4f; }
+    :host-context([data-app-theme="fabrica"]) .tool-card-wrapper:nth-child(5n) { --bloco: #3461c9; }
+    :host-context([data-app-theme="fabrica"]) .tool-card {
+      flex: 1; min-height: 168px; min-width: 0; padding: 20px; border: 0; border-radius: 28px;
+      background: var(--bloco); color: #fff; box-shadow: none;
+    }
+    :host-context([data-app-theme="fabrica"]) .tool-card:hover { box-shadow: var(--shadow); }
+    :host-context([data-app-theme="fabrica"]) .tool-icon { background: rgba(255, 255, 255, .18); color: #fff; border-radius: 50%; }
+    :host-context([data-app-theme="fabrica"]) .tool-title { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 500; }
+    :host-context([data-app-theme="fabrica"]) .tool-description { color: rgba(255, 255, 255, .92); overflow-wrap: anywhere; }
+    :host-context([data-app-theme="fabrica"]) .tool-download { border-radius: 999px; }
+    :host-context([data-app-theme="fabrica"]) .tool-card-wrapper:first-child { grid-column: 1 / -1; }
+    @media (min-width: 761px) {
+      :host-context([data-app-theme="fabrica"]) .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      :host-context([data-app-theme="fabrica"]) .tool-card { padding: 16px; }
+      :host-context([data-app-theme="fabrica"]) .tool-description {
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+      }
+    }
   `],
 })
 export class HubPageComponent {
