@@ -55,6 +55,16 @@ a {
 ::-webkit-scrollbar-thumb:hover { background: #c4c4d8; }
 
 
+/* Tema "Fábrica": o fundo com dois brilhos suaves e os botões de ação em pílula, como no plug-in. */
+:root[data-app-theme="fabrica"] body {
+  background:
+    radial-gradient(70% 45% at 50% 75%, color-mix(in oklab, #2b4fb0 14%, transparent), transparent 70%),
+    radial-gradient(60% 35% at 80% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+:root[data-app-theme="fabrica"] :is(button.primario, button.secundario, button.theme-toggle, button.logout) { border-radius: 999px; }
+
 /* Transição suave ao trocar de tema (paleta ou dia/noite). */
 html {
   transition: background-color 220ms ease;
