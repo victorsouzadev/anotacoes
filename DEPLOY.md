@@ -500,6 +500,19 @@ próprio). O workflow **Android (Dieta)** de lá (tag `dieta-v1.2.3` ou execuç�
 Windows, cadastrados no hub-dieta). As tabelas `dieta_*` continuam no `notas.db`, agora do plug-in, que carrega a TACO
 na subida.
 
+## App Android do Painel
+
+O app mora no repositório [hub-painel](https://github.com/victorsouzadev/hub-painel) (`mobile/painel`, Gradle próprio),
+que o compila e testa na CI. É de consulta: mostra os projetos e o que o Painel leu do Cérebro, com três widgets, e não
+altera nada. O workflow **Android (Painel)** de lá (tag `painel-v1.2.3` ou execução manual) gera o APK e grava em
+`/opt/notas-vps/downloads/painel`, servido pelo Caddy em
+`https://cerebro.vsitefy.com.br/downloads/painel/Painel.apk`. A pasta é só dele: a publicação do Dieta troca
+`downloads/android` inteira, e uma não pode apagar a outra.
+
+Antes da primeira publicação: a chave de assinatura em `/opt/notas-vps/segredos/painel-keystore.env` (só root, com
+`PAINEL_KEYSTORE_BASE64`, `PAINEL_KEYSTORE_SENHA` e `PAINEL_KEYSTORE_ALIAS`) e os segredos `VPS_SSH_KEY`, `VPS_HOST` e
+`VPS_USER` no repositório hub-painel. Sem a chave, o APK sai com a chave de debug e não instala por cima do anterior.
+
 ## MCP de operação da VPS (ops)
 
 Dá a um agente shell de root no host, logs e restart de qualquer container e leitura e escrita de
